@@ -356,7 +356,7 @@ const PROGRAMA_FIELDS = [
   { key: "horario", label: "Horário (ex: 19h30)" },
   { key: "titulo", label: "Nome do programa/culto" },
 ];
-const DEFAULT_DOACOES = { pixKey: "codigosavivar2026@gmail.com", mercadoPagoUrl: "", nomeRecebedor: "Ministerio Avivar do Espirito", cidade: "Brasilia", infoTexto: "" };
+const DEFAULT_DOACOES = { pixKey: "codigosavivar2026@gmail.com", mercadoPagoUrl: "", nomeRecebedor: "Ministerio Avivar do Espirito", cidade: "Fortaleza", infoTexto: "" };
 
 const DEFAULT_MANCHETE = {
   titulo: "A Oração de Hoje será na quadra 1, lote 4, bloco 1 ap 300",
@@ -412,7 +412,7 @@ function montarPixPayload({ chave, nomeRecebedor, cidade, valor, txid }) {
   const merchantAccount =
     pixTLV("00", "BR.GOV.BCB.PIX") + pixTLV("01", (chave || "").trim());
   const nome = stripAccents(nomeRecebedor || "Ministerio Avivar").toUpperCase().slice(0, 25) || "MINISTERIO AVIVAR";
-  const cid = stripAccents(cidade || "Brasilia").toUpperCase().slice(0, 15) || "BRASILIA";
+  const cid = stripAccents(cidade || "Fortaleza").toUpperCase().slice(0, 15) || "FORTALEZA";
   const tx = (txid || "***").replace(/[^A-Za-z0-9*]/g, "").slice(0, 25) || "***";
   let payload =
     pixTLV("00", "01") +
@@ -19428,7 +19428,10 @@ export default function App() {
       setAoVivo(await loadKey("avivar:aovivo", DEFAULT_AOVIVO));
       setTransmissoesPassadas(await loadKey("avivar:transmissoespassadas", []));
       setOracaoEncontros(await loadKey("avivar:oracaoencontros", []));
-      setDoacoes(await loadKey("avivar:doacoes", DEFAULT_DOACOES));
+      { // a igreja fica em Fortaleza-CE: corrige o cadastro antigo que ainda dizia Brasília
+        const dc = await loadKey("avivar:doacoes", DEFAULT_DOACOES);
+        setDoacoes(dc && semAcento(dc.cidade).trim() === "brasilia" ? { ...dc, cidade: "Fortaleza" } : dc);
+      }
       setLoja(await loadKey("avivar:loja", []));
       setIgrejas(await loadKey("avivar:igrejas", []));
       setColaboradores(await loadKey("avivar:colaboradores", []));

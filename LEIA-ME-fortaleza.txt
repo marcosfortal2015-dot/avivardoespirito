@@ -1,0 +1,2 @@
+Troca a cidade Brasília por Fortaleza no site da igreja (QR do Pix, relatórios do Caixa e cadastro antigo).
+Suba a pasta "src" no GitHub (repositório avivardoespirito), Commit, espere o Vercel ficar Ready e aperte Ctrl+F5.
