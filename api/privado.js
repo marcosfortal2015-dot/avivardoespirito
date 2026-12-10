@@ -42,6 +42,9 @@ const LIMITE_PUBLICO = 1_500_000; // bytes de JSON por gravação
 // Sites autorizados a chamar esta função a partir do navegador (CORS). Mais endereços: variável CORS_ORIGENS, separados por vírgula.
 export const ORIGENS = ["https://biblia-avivar.vercel.app", ...String(process.env.CORS_ORIGENS || "").split(",").map((x) => x.trim()).filter(Boolean)];
 const CHAVE_OPERADORES = "avivar:operatorcodes";
+const CHAVE_CERTIFICADOS = "avivar:certificadosv2";
+// Código do certificado: letras e números, sem acento, sem espaços e sem diferença entre maiúsculas e minúsculas.
+export const normalizarCodigoCert = (c) => String(c || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 40);
 const SESSAO_MS = 12 * 60 * 60 * 1000; // 12 horas
 
 // Quem pode o quê. setores = setores de operador que liberam a chave (o administrador sempre pode).
@@ -51,6 +54,7 @@ const REGRAS = [
   { teste: (k) => k === "biblia:sermoes", setores: [] }, // sermões dos pastores (Bíblia Avivar): só o administrador lê e grava, nunca público
   { teste: (k) => ["avivar:caixa", "avivar:caixaextra", "avivar:bens"].includes(k), setores: ["caixa"], semTodos: true },
   { teste: (k) => k === "avivar:disciplina", setores: ["disciplina"], semTodos: true },       // Rol de Disciplina e observações dos obreiros: SIGILOSO, só admin ou setor "disciplina" marcado explicitamente
+  { teste: (k) => k === "avivar:certificadosv2" || /^avivar:certimg:[A-Za-z0-9_-]{1,40}$/.test(k), setores: ["certificados"], semTodos: true }, // Certificados (batismo, pastoral, apresentação): PRIVADOS. Só admin ou setor "certificados" lê tudo; a pessoa vê o seu pelo código (acao "certificado")
   { teste: (k) => k === "avivar:membros", setores: ["membros"] },
   { teste: (k) => k === "avivar:visitantes", setores: ["visitantes"] },
   { teste: (k) => k.startsWith("avivar:escalapins:"), setores: ["escala"] },
@@ -71,6 +75,7 @@ const SETOR_APELIDOS = {
   escalas: "escala", obreiros: "escala",
   frete: "loja", tudo: "todos",
   tesouraria: "caixa", tesoureiro: "caixa", financeiro: "caixa", contabilidade: "caixa",
+  certificado: "certificados", diplomas: "certificados", diploma: "certificados",
   disciplinas: "disciplina", pastoral: "disciplina", "rol de disciplina": "disciplina", observacoes: "disciplina",
 };
 export function parseSetores(texto) {
@@ -681,6 +686,21 @@ export default async function handler(req, res) {
       const r = await acaoMusica(corpo, sessao, ip, segredo);
       const { status, ...resto } = r;
       return resposta(res, status || 200, resto);
+    }
+    if (corpo.acao === "certificado") { // a pessoa digita o código do SEU certificado e recebe só o dela
+      const cod = normalizarCodigoCert(corpo.codigo);
+      if (bloqueado(ip)) return resposta(res, 429, { ok: false, motivo: "muitas_tentativas" });
+      if (cod.length < 4) { await falhou(ip); return resposta(res, 400, { ok: false, motivo: "invalido" }); }
+      const linha = await lerLinha(CHAVE_CERTIFICADOS);
+      const lista = linha && Array.isArray(linha.value) ? linha.value : [];
+      const achados = lista.filter((c) => c && c.codigo && c.ativo !== false && iguais(normalizarCodigoCert(c.codigo), cod)).slice(0, 6);
+      if (!achados.length) { await falhou(ip); return resposta(res, 401, { ok: false, motivo: "invalido" }); }
+      const itens = [];
+      for (const c of achados) {
+        const img = await lerLinha("avivar:certimg:" + c.id);
+        itens.push({ id: c.id, tipo: c.tipo, nome: c.nome, data: c.data, genero: c.genero, historico: c.historico, imagem: img && img.value && typeof img.value.d === "string" ? img.value.d : "" });
+      }
+      return resposta(res, 200, { ok: true, itens });
     }
     const key = typeof corpo.key === "string" ? corpo.key : "";
     if (corpo.acao === "setpub") {

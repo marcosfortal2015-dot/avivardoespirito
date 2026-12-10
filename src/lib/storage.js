@@ -15,9 +15,9 @@ const API_PRIVADO = "/api/privado";
 const CHAVES_PRIVADAS = [
   "avivar:operatorcodes", "avivar:caixa", "avivar:caixaextra", "avivar:bens",
   "avivar:membros", "avivar:visitantes", "avivar:pedidosOracao", "avivar:pedidosfisicos",
-  "avivar:mensagens", "avivar:oracoes", "avivar:disciplina",
+  "avivar:mensagens", "avivar:oracoes", "avivar:disciplina", "avivar:certificadosv2",
 ];
-const PREFIXOS_PRIVADOS = ["avivar:escalapins:"];
+const PREFIXOS_PRIVADOS = ["avivar:escalapins:", "avivar:certimg:"];
 // Visitantes (sem login) só podem ACRESCENTAR nestas; nunca ler nem alterar o que já existe.
 const ANONIMO_ACRESCENTA = ["avivar:pedidosOracao", "avivar:pedidosfisicos", "avivar:mensagens", "avivar:oracoes"];
 
@@ -365,4 +365,14 @@ export async function storageSet(key, value) {
     console.error("Falha ao salvar", key, e);
     return null;
   }
+}
+
+// A pessoa digita o código do SEU certificado (entregue pela igreja) e recebe só o dela. Nunca lista os demais.
+export async function certificadoPorCodigo(codigo) {
+  try {
+    const res = await fetch(API_PRIVADO, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "certificado", codigo: String(codigo || "") }) });
+    const r = await res.json().catch(() => ({}));
+    if (res.ok && r && r.ok) return { ok: true, itens: Array.isArray(r.itens) ? r.itens : [] };
+    return { ok: false, motivo: (r && r.motivo) || "invalido" };
+  } catch (e) { return { ok: false, motivo: "sem_conexao" }; }
 }

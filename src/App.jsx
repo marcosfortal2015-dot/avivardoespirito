@@ -8,9 +8,9 @@ import {
   Music, Wallet, Package, UserPlus, Copy, Gift, CreditCard, PlayCircle, ClipboardList, Library, FileText,
   Truck, Pencil, Save, ArrowLeft, GraduationCap, Tv, Feather, Gem, Crown, CheckCircle2,
   Play, Pause, Maximize, Minus, Settings2, Layers, History, Award,
-  Eye, EyeOff, Bell, Star, Check, Download, Mic, Headphones, Music2, Music3, Music4, ArrowUp, ArrowDown, ExternalLink, Search, Megaphone, ListMusic, SkipForward, GripVertical, Volume2, VolumeX,
+  Eye, EyeOff, Bell, Star, Check, Droplets, Download, Mic, Headphones, Music2, Music3, Music4, ArrowUp, ArrowDown, ExternalLink, Search, Megaphone, ListMusic, SkipForward, GripVertical, Volume2, VolumeX,
 } from "lucide-react";
-import { storageGet, storageSet, privateLogin, privateLogout, sessaoPrivada, restaurarSessaoLembrada, limparSessaoLembrada, musicaLogin, musicaPrimeiro, musicaConcluir, musicaCadastro, musicaTrocarSenha, musicaLider, musicaMigrar } from "./lib/storage.js";
+import { storageGet, storageSet, privateLogin, privateLogout, sessaoPrivada, restaurarSessaoLembrada, limparSessaoLembrada, musicaLogin, musicaPrimeiro, musicaConcluir, musicaCadastro, musicaTrocarSenha, musicaLider, musicaMigrar, certificadoPorCodigo } from "./lib/storage.js";
 import { QRCodeSVG } from "qrcode.react";
 import * as BIB from "./lib/biblia.js";
 
@@ -106,7 +106,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const MODO_APP_MUSIC = (() => { try { return new URLSearchParams(window.location.search).get("app") === "music"; } catch (e) { return false; } })();
 // Nome oficial do aplicativo dos músicos e unidade (igreja/grupo) aberta. Cada unidade é independente:
 // tem o próprio registro de dados e a própria liderança. Sem "u" no link = Ministério Avivar do Espírito.
-const AM_NOME_APP = "Louvor Avivar do Espírito";
+const AM_NOME_APP = "VoxRacy";
 const AM_UNIDADE_ID = (() => {
   try {
     if (!MODO_APP_MUSIC) return "";
@@ -709,6 +709,7 @@ const NAV = [
   { key: "home", label: "Início", icon: HomeIcon },
   { key: "igrejas", label: "Igrejas Avivar", icon: Church },
   { key: "eventos", label: "Eventos e Galeria", icon: Calendar },
+  { key: "batismo", label: "Batismo", icon: Droplets },
   { key: "estudos", label: "Estudos Bíblicos", icon: BookOpen },
   { key: "biblioteca", label: "Biblioteca", icon: Library },
   { key: "oracoes", label: "Oração nos Lares", icon: MapPin },
@@ -725,9 +726,8 @@ const SUBMENU_GRUPOS = [
   ] },
   { titulo: "Aplicativos e mídia", itens: [
     { key: "codigos", label: "Códigos Avivar", icon: KeyRound },
-    { key: "loja", label: "Loja Avivar", icon: ShoppingBag },
     { key: "aovivo", label: "Avivar News TV", icon: Tv },
-    { key: "avivarmusic", label: "Louvor Avivar do Espírito", icon: Music },
+    { key: "avivarmusic", label: "VoxRacy", icon: VoxRacyIcon },
     { key: "biblia", label: "Bíblia Sagrada", icon: BookOpen },
   ] },
 ];
@@ -869,7 +869,93 @@ function NoticiasCarousel() {
   );
 }
 
-function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra = [] }) {
+/* ---------------------------------------------------------------- */
+/* VoxRacy — marca (logo) usada no menu e no cartão da abertura.      */
+/* Usa /voxracy-logo.png se existir na pasta public; senão desenha    */
+/* uma marca provisória em SVG (ondas de som + nome).                 */
+/* ---------------------------------------------------------------- */
+function VoxRacyMarca({ altura = 26, tom = "escuro", className = "" }) {
+  const [falhou, setFalhou] = useState(false);
+  if (!falhou) {
+    return <img src="/voxracy-logo.png" alt="VoxRacy" height={altura} style={{ height: altura, width: "auto" }} className={className} onError={() => setFalhou(true)} />;
+  }
+  const texto = tom === "claro" ? "#FFFFFF" : "#351052";
+  return (
+    <svg viewBox="0 0 168 44" height={altura} role="img" aria-label="VoxRacy" className={className} style={{ height: altura, width: "auto" }}>
+      <defs>
+        <linearGradient id="vxg" x1="0" x2="1"><stop offset="0" stopColor="#8E3FD1" /><stop offset="1" stopColor="#D6B46A" /></linearGradient>
+      </defs>
+      {[8, 18, 28, 14, 22].map((h, i) => (
+        <rect key={i} x={3 + i * 7} y={22 - h / 2} width="4" height={h} rx="2" fill="url(#vxg)" />
+      ))}
+      <text x="42" y="30" fontFamily="'Playfair Display', Georgia, serif" fontWeight="700" fontStyle="italic" fontSize="26" fill={texto}>Vox<tspan fill="#D6B46A">Racy</tspan></text>
+    </svg>
+  );
+}
+function VoxRacyIcon({ size = 14, style, className = "" }) {
+  const [falhou, setFalhou] = useState(false);
+  if (!falhou) return <img src="/voxracy-icone.png" alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: 4, ...(style || {}) }} className={className} onError={() => setFalhou(true)} />;
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} className={className} style={style} aria-hidden="true">
+      <rect width="24" height="24" rx="6" fill="#351052" />
+      {[8, 14, 18, 11, 6].map((h, i) => <rect key={i} x={4 + i * 3.4} y={12 - h / 2} width="2" height={h} rx="1" fill="#D6B46A" />)}
+    </svg>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* Troca de página: "flip" (a página vira como uma folha) + explosão  */
+/* de luz e confete no ponto do toque.                                */
+/* ---------------------------------------------------------------- */
+const EXPLOSAO_CORES = ["#E9C765", "#D6B46A", "#FFFFFF", "#B39DDB", "#8E3FD1", "#F2A33A"];
+function ExplosaoPagina({ chave }) {
+  const [rodada, setRodada] = useState(0);
+  const primeira = useRef(true);
+  const pos = useRef({ x: 0.5, y: 0.28 });
+  useEffect(() => {
+    const marcar = (e) => {
+      if (e && typeof e.clientX === "number" && window.innerWidth > 0) pos.current = { x: e.clientX / window.innerWidth, y: Math.min(0.9, e.clientY / window.innerHeight) };
+    };
+    window.addEventListener("pointerdown", marcar, true);
+    return () => window.removeEventListener("pointerdown", marcar, true);
+  }, []);
+  useEffect(() => {
+    if (primeira.current) { primeira.current = false; return undefined; }
+    let reduz = false;
+    try { reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { reduz = false; }
+    if (reduz) return undefined;
+    setRodada((r) => r + 1);
+    const t = setTimeout(() => setRodada(0), 1300);
+    return () => clearTimeout(t);
+  }, [chave]);
+  const particulas = useMemo(() => Array.from({ length: 46 }, (_, i) => {
+    const ang = (Math.PI * 2 * i) / 46 + Math.random() * 0.4;
+    const dist = 90 + Math.random() * 260;
+    return {
+      dx: Math.round(Math.cos(ang) * dist), dy: Math.round(Math.sin(ang) * dist * 0.8),
+      rot: Math.round(Math.random() * 720 - 360), cor: EXPLOSAO_CORES[i % EXPLOSAO_CORES.length],
+      tam: 5 + Math.round(Math.random() * 8), atraso: Math.round(Math.random() * 90), forma: i % 3,
+    };
+  }), [rodada]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!rodada) return null;
+  const { x, y } = pos.current;
+  return (
+    <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 70 }}>
+      <div className="absolute inset-0" style={{ background: `radial-gradient(circle at ${x * 100}% ${y * 100}%, rgba(255,243,196,.75), rgba(214,180,106,.25) 30%, transparent 60%)`, animation: "explodeFlash .8s ease-out forwards" }} />
+      <div className="absolute rounded-full" style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: 90, height: 90, border: "3px solid #E9C765", boxShadow: "0 0 24px #E9C765", animation: "explodeRing .9s ease-out forwards" }} />
+      {particulas.map((p, i) => (
+        <span key={i} className="absolute" style={{
+          left: `${x * 100}%`, top: `${y * 100}%`, width: p.tam, height: p.forma === 1 ? p.tam * 0.45 : p.tam, background: p.cor,
+          borderRadius: p.forma === 0 ? "50%" : 2, boxShadow: `0 0 8px ${p.cor}`,
+          "--dx": `${p.dx}px`, "--dy": `${p.dy}px`, "--rot": `${p.rot}deg`,
+          animation: `explodePart 1.05s cubic-bezier(.15,.7,.3,1) ${p.atraso}ms forwards`,
+        }} />
+      ))}
+    </div>
+  );
+}
+
+function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra = [], acessoVisivel = false, onRevelar, operadorLogado = false, ocultar = [] }) {
   const [open, setOpen] = useState(false);           // menu do celular/tablet
   const [maisAberto, setMaisAberto] = useState(false); // submenu "MAIS" (telas grandes)
   const maisRef = useRef(null);
@@ -886,6 +972,16 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
       document.removeEventListener("keydown", esc);
     };
   }, [maisAberto]);
+  // Acesso restrito oculto: 5 toques rápidos na logo revelam a entrada administrativa.
+  const toquesLogo = useRef({ n: 0, t: 0 });
+  const toqueLogo = () => {
+    const agora = Date.now();
+    const r = toquesLogo.current;
+    r.n = agora - r.t < 3500 ? r.n + 1 : 1;
+    r.t = agora;
+    if (r.n >= 5) { r.n = 0; if (onRevelar) onRevelar(); }
+  };
+  const mostrarAcesso = adminMode || operadorLogado || acessoVisivel;
   const go = (k) => {
     setMaisAberto(false);
     if (k === "biblia") {
@@ -897,7 +993,8 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
     setOpen(false);
   };
   const grupos = adminMode ? [...SUBMENU_GRUPOS, { titulo: "Administração", itens: [...ADMIN_MENU, DISCIPLINA_MENU] }] : menuExtra.length ? [...SUBMENU_GRUPOS, { titulo: "Pastoral", itens: menuExtra }] : SUBMENU_GRUPOS;
-  const chavesMais = grupos.flatMap((g) => g.itens.map((i) => i.key));
+  const gruposFiltrados = grupos.map((g) => ({ ...g, itens: g.itens.filter((i) => !ocultar.includes(i.key)) })).filter((g) => g.itens.length);
+  const chavesMais = gruposFiltrados.flatMap((g) => g.itens.map((i) => i.key));
   const maisAtivo = chavesMais.includes(page);
   // Botões do menu: cor CREME, letra preta, largura só do texto (a pedido do Marcos).
   const CREME = "#F6E8C8";
@@ -913,22 +1010,13 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
           Abaixo de 1280px de largura o menu vira o botão de 3 risquinhos, com tudo agrupado. */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-3 py-2">
         <div className="flex items-center gap-3 shrink-0">
-          <button onClick={() => go("home")} className="flex items-end gap-2 focus:outline-none focus:ring-2 rounded-md p-1">
+          <button onClick={() => { toqueLogo(); go("home"); }} className="flex items-end gap-2 focus:outline-none focus:ring-2 rounded-md p-1">
             <img src={LOGO_ICON} alt={churchName} className="h-11 w-auto" />
             <span className="leading-none" style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic", fontSize: "10px", color: C.goldBright }}>
               <span className="block">Avivar</span>
               <span className="block">do</span>
               <span className="block">Espírito</span>
             </span>
-          </button>
-          {/* Acesso rápido à Loja perto da logo — ícone branco com glow */}
-          <button
-            onClick={() => go("loja")}
-            className="p-1 rounded-full focus:outline-none focus:ring-2"
-            title="Ir para a Loja Avivar"
-            style={{ color: "#fff", filter: "drop-shadow(0 0 8px rgba(255,255,255,0.85))" }}
-          >
-            <ShoppingBag size={26} />
           </button>
         </div>
 
@@ -958,8 +1046,8 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
             </button>
             {maisAberto && (
               <div className="absolute right-0 top-full mt-2 w-[min(92vw,540px)] rounded-xl border-2 shadow-2xl p-3 z-50" style={{ background: C.cream, borderColor: C.gold }} role="menu">
-                <div className={`grid gap-4 ${grupos.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
-                  {grupos.map((g) => (
+                <div className={`grid gap-4 ${gruposFiltrados.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+                  {gruposFiltrados.map((g) => (
                     <div key={g.titulo}>
                       <p className="text-[10px] font-mono uppercase tracking-wider mb-1 pb-1 border-b" style={{ color: C.stone, borderColor: C.line }}>{g.titulo}</p>
                       <div className="flex flex-col gap-0.5">
@@ -971,8 +1059,7 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
                             className="flex items-center gap-2 text-left px-2 py-1.5 rounded-md text-[13px] font-medium hover:brightness-95 focus:outline-none focus:ring-2"
                             style={{ background: page === n.key ? C.parchmentDeep : "transparent", color: C.ink }}
                           >
-                            <n.icon size={14} style={{ color: C.violet }} className="shrink-0" />
-                            <span>{n.label}</span>
+                            {n.key === "avivarmusic" ? <VoxRacyMarca altura={18} tom="escuro" /> : (<><n.icon size={14} style={{ color: C.violet }} className="shrink-0" /><span>{n.label}</span></>)}
                             {n.destaque && <span className="ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: C.gold, color: "#241C00" }}>NOVO</span>}
                           </button>
                         ))}
@@ -983,14 +1070,16 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
               </div>
             )}
           </div>
+          {mostrarAcesso && (
           <button
             onClick={onAdminClick}
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold tracking-wide whitespace-nowrap focus:outline-none focus:ring-2"
-            style={{ background: adminMode ? "#2E7D4F" : C.liveRed, color: "#fff" }}
+            style={{ background: adminMode || operadorLogado ? "#2E7D4F" : C.liveRed, color: "#fff" }}
           >
-            {adminMode ? <ShieldCheck size={13} color="#fff" /> : <Lock size={13} color="#fff" />}
-            {adminMode ? "SAIR DO ADMIN" : "RESTRITO"}
+            {adminMode || operadorLogado ? <ShieldCheck size={13} color="#fff" /> : <Lock size={13} color="#fff" />}
+            {adminMode ? "SAIR DO ADMIN" : operadorLogado ? "SAIR" : "ACESSO"}
           </button>
+          )}
         </div>
 
         <button className="xl:hidden ml-auto p-2" onClick={() => setOpen((v) => !v)} style={{ color: C.gold }} aria-label="Menu">
@@ -1007,21 +1096,23 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
               </button>
             ))}
           </div>
-          {grupos.map((g) => (
+          {gruposFiltrados.map((g) => (
             <div key={g.titulo} className="mt-3">
               <p className="text-[10px] font-mono uppercase tracking-wider mb-1" style={{ color: C.goldBright }}>{g.titulo}</p>
               <div className="flex flex-wrap gap-1.5">
                 {g.itens.map((n) => (
                   <button key={n.key} onClick={() => go(n.key)} className="text-left px-2 py-1 text-[11px] font-medium rounded-full flex items-center gap-1 whitespace-nowrap" style={{ background: "#fff", color: "#000", border: `1px solid ${page === n.key ? C.gold : "#00000022"}`, boxShadow: page === n.key ? `0 0 0 2px ${C.goldBright}` : undefined }}>
-                    <n.icon size={11} className="shrink-0" /> <span>{n.label}</span>
+                    {n.key === "avivarmusic" ? <VoxRacyMarca altura={16} tom="escuro" /> : (<><n.icon size={11} className="shrink-0" /> <span>{n.label}</span></>)}
                   </button>
                 ))}
               </div>
             </div>
           ))}
+          {mostrarAcesso && (
           <button onClick={onAdminClick} className="text-left px-2 py-2 text-sm rounded-md flex items-center gap-2 mt-3" style={{ color: C.goldBright }}>
-            {adminMode ? <ShieldCheck size={15} /> : <Lock size={15} />} {adminMode ? "Sair do modo admin" : "Entrar como admin"}
+            {adminMode || operadorLogado ? <ShieldCheck size={15} /> : <Lock size={15} />} {adminMode ? "Sair do modo admin" : operadorLogado ? "Sair do acesso restrito" : "Acesso restrito"}
           </button>
+          )}
         </div>
       )}
     </header>
@@ -1105,7 +1196,7 @@ const TITULO_ACESSO_SETOR = {
   caixa: "VOCÊ É AUTORIZADO(A) — FAÇA OS LANÇAMENTOS DO CAIXA",
 };
 const TITULO_ACESSO_PADRAO = "VOCÊ É AUTORIZADO(A) — CADASTRE";
-function OperatorGateModal({ operatorCodes, onClose, onSuccess, setor = "" }) {
+function OperatorGateModal({ operatorCodes, onClose, onSuccess, setor = "", onAdmin }) {
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -1115,7 +1206,7 @@ function OperatorGateModal({ operatorCodes, onClose, onSuccess, setor = "" }) {
     const r = await privateLogin(code);
     setEnviando(false);
     if (r.ok) {
-      if (r.papel === "admin") onSuccess({ nome: "Administração", setores: ["todos"] });
+      if (r.papel === "admin") { if (onAdmin) onAdmin(); else onSuccess({ nome: "Administração", setores: ["todos"] }); }
       else onSuccess({ id: r.id, nome: r.nome, setores: r.setores });
       return;
     }
@@ -1165,13 +1256,14 @@ function RestrictedNotice({ onUnlock, compact = false }) {
 const SETORES_OPERADOR = [
   { key: "todos", label: "Todos os setores" },
   { key: "oracoes", label: "Oração nos Lares" },
-  { key: "avivarmusic", label: "Louvor Avivar do Espírito (liderança do louvor)" },
+  { key: "avivarmusic", label: "VoxRacy (liderança do louvor)" },
   { key: "visitantes", label: "Visitantes" },
   { key: "membros", label: "Membros" },
   { key: "escala", label: "Escala de Obreiros" },
   { key: "loja", label: "Loja (editar produtos, frete e pedidos)" },
   { key: "caixa", label: "Caixa / Tesouraria (só se marcado explicitamente — não vem em \"Todos\")" },
   { key: "disciplina", label: "Rol de Disciplina e observações dos obreiros (sigiloso — só se marcado explicitamente, não vem em \"Todos\")" },
+  { key: "certificados", label: "Certificados (ver todos, cadastrar e entregar códigos — só se marcado explicitamente, não vem em \"Todos\")" },
 ];
 // Apelidos aceitos no campo "setores" de um código — o admin pode escrever do jeito
 // que fala no dia a dia (ex: "recepção"), com ou sem acento, que cai no setor certo.
@@ -1190,16 +1282,18 @@ function parseSetoresOperador(texto) {
   return lista.length ? [...new Set(lista)] : ["todos"];
 }
 // Onde fica cada setor no site (id da seção) — usado pelos atalhos da barra de acesso.
-const SETOR_DESTINO = { oracoes: "oracoes", avivarmusic: "avivarmusic", visitantes: "visitantes", membros: "membros", escala: "escala", loja: "loja", caixa: "caixa", disciplina: "disciplina" };
+const SETOR_DESTINO = { oracoes: "oracoes", avivarmusic: "avivarmusic", visitantes: "visitantes", membros: "membros", escala: "escala", loja: "loja", caixa: "caixa", disciplina: "disciplina", certificados: "certificados" };
 
 // Barra de acesso do servidor — aparece no topo de cada seção que aceita código de
 // função (recepção, secretaria, louvor...). Sem código: botão pra entrar. Com código:
 // mostra quem entrou e um atalho pra CADA seção que aquele código libera.
-function SetorAcessoBar({ setor, adminMode, operatorAuth, onEntrar, onSair, irPara, embutido = false }) {
+function SetorAcessoBar({ setor, adminMode, operatorAuth, onEntrar, onSair, irPara, embutido = false, oculto = false }) {
   if (adminMode) return null;
+  // Acesso administrativo oculto: a barra só aparece depois que a pessoa revelou o acesso (5 toques na logo) ou já está logada.
+  if (oculto && !operatorAuth) return null;
   const info = SETORES_OPERADOR.find((x) => x.key === setor) || { label: setor };
   const liberados = operatorAuth
-    ? (operatorAuth.setores.includes("todos") ? SETORES_OPERADOR.filter((x) => x.key !== "todos" && x.key !== "caixa" && x.key !== "disciplina").map((x) => x.key) : operatorAuth.setores.filter((k) => SETOR_DESTINO[k]))
+    ? (operatorAuth.setores.includes("todos") ? SETORES_OPERADOR.filter((x) => x.key !== "todos" && x.key !== "caixa" && x.key !== "disciplina" && x.key !== "certificados").map((x) => x.key) : operatorAuth.setores.filter((k) => SETOR_DESTINO[k]))
     : [];
   const temEste = liberados.includes(setor);
   return (
@@ -1821,7 +1915,7 @@ function OperadoresAdmin({ codes, save, adminMode }) {
       <Eyebrow>Área administrativa</Eyebrow>
       <SectionTitle>Pessoas autorizadas</SectionTitle>
       <p className="text-sm mb-4" style={{ color: C.stone }}>
-        Cada código dá acesso apenas às funções marcadas no cadastro (ex: só Oração nos Lares, ou só Louvor Avivar do Espírito), com poderes completos dentro delas, sem liberar o resto da administração (Caixa, Bens, edição do site). Deixe "funções" em branco pra liberar tudo. Entregue um código diferente pra cada pessoa. Esta tabela só aparece para o admin.
+        Cada código dá acesso apenas às funções marcadas no cadastro (ex: só Oração nos Lares, ou só VoxRacy), com poderes completos dentro delas, sem liberar o resto da administração (Caixa, Bens, edição do site). Deixe "funções" em branco pra liberar tudo. Entregue um código diferente pra cada pessoa. Esta tabela só aparece para o admin.
       </p>
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -2241,6 +2335,28 @@ function HeroNewsColumn({ news, bgImage, onClick, onOpenNews }) {
   );
 }
 
+// Chave Pix SEMPRE em uma linha só: o tamanho da letra se ajusta ao tamanho da chave e à largura disponível (px).
+// Chave Pix sempre numa linha só: a letra encolhe até caber na largura real do cartão (mede o espaço de verdade).
+function PixUmaLinha({ chave, max = 12, min = 6, className = "", style = {} }) {
+  const ref = useRef(null);
+  const [fs, setFs] = useState(max);
+  const texto = chave || "Chave PIX ainda não cadastrada";
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const medir = () => {
+      const w = el.clientWidth;
+      if (!w) return;
+      setFs(Math.max(min, Math.min(max, (w / (0.61 * Math.max(8, texto.length))) * 0.97)));
+    };
+    medir();
+    let ro = null;
+    try { ro = new ResizeObserver(medir); ro.observe(el); } catch (e) { window.addEventListener("resize", medir); }
+    return () => { if (ro) ro.disconnect(); else window.removeEventListener("resize", medir); };
+  }, [texto, max, min]);
+  return <p ref={ref} className={"font-mono leading-tight " + className} style={{ ...style, fontSize: fs + "px", whiteSpace: "nowrap", overflow: "hidden", maxWidth: "100%" }}>{texto}</p>;
+}
+
 function HeroDoacoesCard({ data, bgImage, onClick, compacto = false }) {
   const [copiado, setCopiado] = useState(false);
   const [copiadoImg, setCopiadoImg] = useState(false);
@@ -2308,37 +2424,39 @@ function HeroDoacoesCard({ data, bgImage, onClick, compacto = false }) {
         {bgImage && <img src={bgImage} alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />}
         <div className="absolute inset-0" style={{ background: "linear-gradient(135deg, #14583Aee, #0B3B26f2)" }} />
         {/* Celular e tablet: só o nome, o QR Code pequeno, a chave Pix pequena e o botão de copiar */}
-        <div className="relative lg:hidden p-3 flex flex-col items-center justify-start gap-1.5 h-full text-center">
-          <p className="h-6 flex items-center justify-center font-display font-semibold text-[15px] text-white leading-tight">Dízimos e Ofertas</p>
+        <div className="relative lg:hidden p-2 flex flex-row items-center gap-2.5">
           {payload && (
-            <div className="flex flex-col items-center gap-0.5">
+            <div className="flex flex-col items-center gap-0.5 shrink-0">
               <div onClick={copiarQRComoImagem} title="Toque para copiar o QR Code como imagem" className="bg-white p-1 rounded-md cursor-pointer">
-                <QRCodeSVG value={payload} size={72} bgColor="#ffffff" fgColor="#0B0B0C" />
+                <QRCodeSVG value={payload} size={54} bgColor="#ffffff" fgColor="#0B0B0C" />
               </div>
-              <span className="text-[9px] leading-tight" style={{ color: erroImg ? "#F2A6A6" : "#ffffffb3" }}>
-                {copiadoImg ? "Copiado!" : erroImg ? "não foi possível copiar a imagem" : "Toque no QR Code para copiar."}
+              <span className="text-[8px] leading-tight text-center" style={{ color: erroImg ? "#F2A6A6" : "#ffffffb3" }}>
+                {copiadoImg ? "Copiado!" : erroImg ? "não copiou" : "toque p/ copiar"}
               </span>
             </div>
           )}
-          <p className="text-[9px] font-mono break-all text-white leading-tight">{data.pixKey || "Chave PIX ainda não cadastrada"}</p>
-          <button onClick={copiar} className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-md" style={{ background: "#ffffff22", color: "#fff" }}>
-            <Copy size={10} /> {copiado ? "Copiado!" : "Copiar chave PIX"}
-          </button>
+          <div className="flex-1 min-w-0">
+            <p className="font-display font-semibold text-[13px] text-white leading-tight">Dízimos e Ofertas</p>
+            <PixUmaLinha chave={data.pixKey} max={11} min={7} className="text-white mt-0.5" />
+            <button onClick={copiar} className="mt-1 inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-md" style={{ background: "#ffffff22", color: "#fff" }}>
+              <Copy size={10} /> {copiado ? "Copiado!" : "Copiar chave PIX"}
+            </button>
+          </div>
         </div>
-        <div onClick={onClick} className="relative hidden lg:flex p-4 items-center gap-3 h-full">
+        <div onClick={onClick} className="relative hidden lg:flex px-3 py-2 items-center gap-2 h-full">
           <div className="flex-1 min-w-0">
             <p className="text-[10px] font-mono uppercase tracking-wide" style={{ color: "#9FE3B9" }}><HandHeart size={11} className="inline mr-1" />Semeando com generosidade</p>
-            <p className="font-display font-semibold text-base text-white leading-tight mt-0.5">Dízimo e Oferta</p>
-            <p className="text-[10px] font-mono uppercase mt-2" style={{ color: "#ffffff88" }}>Chave PIX</p>
-            <p className="text-xs font-mono break-all text-white leading-snug">{data.pixKey || "Chave PIX ainda não cadastrada"}</p>
-            <button onClick={copiar} className="mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-md" style={{ background: "#ffffff22", color: "#fff" }}>
+            <p className="font-display font-semibold text-sm text-white leading-tight mt-0.5">Dízimo e Oferta</p>
+            <p className="text-[9px] font-mono uppercase mt-1" style={{ color: "#ffffff88" }}>Chave PIX</p>
+            <PixUmaLinha chave={data.pixKey} max={11.5} className="text-white" />
+            <button onClick={copiar} className="mt-1 inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-md" style={{ background: "#ffffff22", color: "#fff" }}>
               <Copy size={11} /> {copiado ? "Copiado!" : "Copiar chave PIX"}
             </button>
           </div>
           {payload && (
             <div className="flex flex-col items-center gap-1 shrink-0">
-              <div onClick={copiarQRComoImagem} title="Toque para copiar o QR Code como imagem" className="bg-white p-1.5 rounded-lg cursor-pointer">
-                <QRCodeSVG value={payload} size={92} bgColor="#ffffff" fgColor="#0B0B0C" />
+              <div onClick={copiarQRComoImagem} title="Toque para copiar o QR Code como imagem" className="bg-white p-1 rounded-lg cursor-pointer">
+                <QRCodeSVG value={payload} size={66} bgColor="#ffffff" fgColor="#0B0B0C" />
               </div>
               <span className="text-[9px] text-center max-w-[100px] leading-tight" style={{ color: erroImg ? "#F2A6A6" : "#ffffff99" }}>
                 {copiadoImg ? "Copiado!" : erroImg ? "não foi possível copiar a imagem" : "toque no QR para copiar"}
@@ -2363,7 +2481,7 @@ function HeroDoacoesCard({ data, bgImage, onClick, compacto = false }) {
         <p className="text-xs mt-1" style={{ color: "#ffffffaa" }}>Sua contribuição sustenta a obra do ministério.</p>
         <div className="mt-3">
           <p className="text-[10px] font-mono uppercase" style={{ color: "#ffffff88" }}>Chave PIX</p>
-          <p className="text-sm font-mono break-all text-white">{data.pixKey || "Chave PIX ainda não cadastrada"}</p>
+          <PixUmaLinha chave={data.pixKey} max={14} className="text-white" />
         </div>
         <div className="flex-1" />
         {payload && (
@@ -2643,26 +2761,23 @@ function BannerAdminPanel({ vd, save, adminMode }) {
 
 // Card do topo da Home (coluna da direita, ao lado da Escala de Serviço): cor de brasa, abre o formulário.
 function PedidoOracaoTopo({ onClick }) {
-  const vOr = versiculoOracaoDoDia();
   return (
-    <button onClick={onClick} className="w-full h-full text-left rounded-xl overflow-hidden border-2 shadow-md focus:outline-none focus:ring-2 flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-3 px-3 lg:px-4 py-3 transition hover:brightness-105" style={{ borderColor: C.ember, background: `linear-gradient(135deg, ${C.ember}, ${C.emberDeep})` }}>
+    <button onClick={onClick} className="w-full h-full text-left rounded-xl overflow-hidden border-2 shadow-md focus:outline-none focus:ring-2 flex flex-col lg:flex-row lg:items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-2 transition hover:brightness-105" style={{ borderColor: C.ember, background: `linear-gradient(135deg, ${C.ember}, ${C.emberDeep})` }}>
       {/* Celular e tablet: mãos + título na linha do topo (alinhada ao título de "Dízimos e Ofertas"), botão e um versículo sobre oração embaixo */}
-      <span className="lg:hidden flex flex-col items-center gap-1.5 w-full h-full text-center">
-        <span className="h-6 flex items-center justify-center gap-1.5">
-          <span className="text-xl leading-none" aria-hidden="true">🙏</span>
-          <span className="font-display font-bold text-[15px] text-white leading-tight">Peça Oração</span>
+      <span className="lg:hidden flex flex-row items-center justify-between gap-2 w-full">
+        <span className="flex items-center gap-1.5">
+          <span className="text-base leading-none" aria-hidden="true">🙏</span>
+          <span className="font-display font-bold text-[13px] text-white leading-tight">Peça Oração</span>
         </span>
-        <span className="purple-light-pulse text-[11px] font-semibold px-3 py-1.5 rounded-md" style={{ background: "#fff", color: C.emberDeep }}>Pedir oração</span>
-        <span className="mt-auto block text-[9px] leading-tight italic" style={{ color: "#ffffffdd" }}>“{vOr.texto}” <b className="not-italic whitespace-nowrap">— {vOr.ref}</b></span>
+        <span className="purple-light-pulse text-[10px] font-semibold px-2.5 py-1 rounded-md" style={{ background: "#fff", color: C.emberDeep }}>Pedir oração</span>
       </span>
       <span className="hidden lg:contents">
-        <HandHeart size={24} color="#fff" className="shrink-0" />
+        <HandHeart size={18} color="#fff" className="shrink-0" />
         <span className="flex-1 min-w-0">
-          <span className="block text-[10px] font-mono uppercase tracking-wider" style={{ color: "#ffffffbb" }}>Intercessão</span>
-          <span className="block font-display font-bold text-lg text-white leading-tight">Pedido de Oração</span>
-          <span className="block text-[11px] mt-0.5" style={{ color: "#ffffffdd" }}>Toque e preencha o seu pedido — vamos orar com você.</span>
+          <span className="block font-display font-bold text-sm text-white leading-tight">Pedido de Oração</span>
+          <span className="block text-[10px] leading-tight" style={{ color: "#ffffffdd" }}>Vamos orar com você.</span>
         </span>
-        <span className="purple-light-pulse shrink-0 text-[11px] font-semibold px-3 py-1.5 rounded-md text-center" style={{ background: "#fff", color: C.emberDeep }}>Pedir oração</span>
+        <span className="purple-light-pulse shrink-0 text-[10px] font-semibold px-2.5 py-1 rounded-md text-center" style={{ background: "#fff", color: C.emberDeep }}>Pedir oração</span>
       </span>
     </button>
   );
@@ -2770,8 +2885,8 @@ function MancheteBar({ manchete, save, adminMode, avivarNews, oracaoLocalDia, se
               <div className="col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:row-span-2">
                 <BannerCeleste banner={banner} vd={vd} adminMode={adminMode} podeGerir={adminMode || podeVisitantesDia} onDesligar={() => saveVisitantesDoDia({ ...vd, banner: { ...banner, ativo: false } })} />
               </div>
-              <div className="lg:col-start-3 lg:row-start-1">{cardPedido}</div>
-              <div className="lg:col-start-3 lg:row-start-2">{cardPix}</div>
+              <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">{cardPedido}</div>
+              <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2">{cardPix}</div>
               <div className="col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-2">{cardMusic}</div>
             </div>
           );
@@ -2791,8 +2906,8 @@ function MancheteBar({ manchete, save, adminMode, avivarNews, oracaoLocalDia, se
                   <EscalaUmaColuna linhas={linhasEscalaDestaque} />
                 </div>
               </div>
-              <div className="order-2 lg:order-none lg:col-start-3 lg:row-start-1">{cardPedido}</div>
-              <div className="order-3 lg:order-none lg:col-start-3 lg:row-start-2">{cardPix}</div>
+              <div className="col-span-2 lg:col-span-1 order-2 lg:order-none lg:col-start-3 lg:row-start-1">{cardPedido}</div>
+              <div className="col-span-2 lg:col-span-1 order-3 lg:order-none lg:col-start-3 lg:row-start-2">{cardPix}</div>
               <div className="order-4 lg:order-none col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-2">{cardMusic}</div>
             </div>
           );
@@ -2812,16 +2927,16 @@ function MancheteBar({ manchete, save, adminMode, avivarNews, oracaoLocalDia, se
           return (
             <div className={`grid grid-cols-2 gap-3 ${COLS3}`}>
               <div className="col-span-2 lg:col-span-1 order-3 lg:order-none">{cardMusic}</div>
-              <div className="order-1 lg:order-none">{cardPedido}</div>
-              <div className="order-2 lg:order-none">{cardPix}</div>
+              <div className="col-span-2 lg:col-span-1 order-1 lg:order-none">{cardPedido}</div>
+              <div className="col-span-2 lg:col-span-1 order-2 lg:order-none">{cardPix}</div>
             </div>
           );
         }
         return (
           <div className={`grid grid-cols-2 gap-3 ${COLS3}`}>
             <div className="col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:row-span-2">{esquerda}</div>
-            <div className="lg:col-start-3 lg:row-start-1">{cardPedido}</div>
-            <div className="lg:col-start-3 lg:row-start-2">{cardPix}</div>
+            <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">{cardPedido}</div>
+            <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2">{cardPix}</div>
             <div className="col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-2">{cardMusic}</div>
           </div>
         );
@@ -2923,12 +3038,14 @@ function HeroLiveVideoCard({ aoVivo, passadas, onAmpliar }) {
   );
 }
 
-function Home({ site, setPage, visitantes, saveSite, adminMode, aoVivo, transmissoesPassadas, oracaoEncontros, avivarNews, doacoes, saveDoacoes, manchete, saveManchete, onOpenNews, oracaoLocalDia, escala, onOpenCursos, celulas, onOpenCelula, onOpenHistoria, visitantesDoDia, saveVisitantesDoDia, podeVisitantesDia, podeRelatorioCelulas, onRelatorioCelulas, musicApp }) {
+function Home({ site, setPage, visitantes, saveSite, adminMode, aoVivo, transmissoesPassadas, oracaoEncontros, avivarNews, doacoes, saveDoacoes, manchete, saveManchete, onOpenNews, oracaoLocalDia, escala, onOpenCursos, celulas, onOpenCelula, onOpenHistoria, visitantesDoDia, saveVisitantesDoDia, podeVisitantesDia, podeRelatorioCelulas, onRelatorioCelulas, musicApp, eventos, colaboradores, loja, biblioteca }) {
   const recentVisitors = [...visitantes].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 8);
-  const homeCards = site.homeCards || DEFAULT_HOMECARDS;
+  const homeCards = (site.homeCards || DEFAULT_HOMECARDS).filter((c) => c.key !== "loja"); // a Loja Avivar foi retirada
   return (
     <div>
       <MancheteBar manchete={manchete} save={saveManchete} adminMode={adminMode} avivarNews={avivarNews} oracaoLocalDia={oracaoLocalDia} setPage={setPage} onOpenNews={onOpenNews} escala={escala} visitantesDoDia={visitantesDoDia} saveVisitantesDoDia={saveVisitantesDoDia} podeVisitantesDia={podeVisitantesDia} doacoes={doacoes} bgPix={site.heroRightBg} onPedidoOracao={() => setPage("pedidooracao")} musicApp={musicApp} onOpenMusic={() => setPage("avivarmusic")} />
+      <EventosHomeCarrossel eventos={eventos} setPage={setPage} />
+      <ConfirmadosPulsando escala={escala} colaboradores={colaboradores} />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 grid lg:grid-cols-[1fr_1.7fr] gap-3 sm:gap-4 items-stretch">
         {/* Coluna 1 — Ministério: nome, logo e um breve histórico. O nome/logo é
             clicável e leva para a página "Nossa História" (histórico completo,
@@ -3011,6 +3128,8 @@ function Home({ site, setPage, visitantes, saveSite, adminMode, aoVivo, transmis
         })}
         <VisitantesCard recentVisitors={recentVisitors} />
       </div>
+
+      <LivrosCodigosCarrossel loja={loja} biblioteca={biblioteca} onAbrir={() => setPage("biblioteca")} />
 
       {adminMode && (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
@@ -4733,16 +4852,20 @@ function EventosGaleria({ eventos, saveEventos, galeria, saveGaleria, adminMode,
       {/* 1) Todos os eventos cadastrados */}
       <p className="text-sm font-display font-semibold mt-6 mb-3" style={{ color: C.ink }}>Eventos</p>
       <div>
-        <div className={GRID3}>
-          <a href="https://www.youtube.com/@avivardoespirito" target="_blank" rel="noreferrer" className="rounded-xl overflow-hidden border block" style={{ borderColor: C.line }}>
-            <img src={DIVULGACAO_BANNER} alt="Inscreva-se no canal Avivar do Espírito — conheça nossos e-books" className="w-full h-44 object-cover" />
-            <div className="p-3">
-              <p className="text-xs font-mono" style={{ color: C.stone }}>Canal Avivar</p>
-              <p className="font-display font-semibold text-sm mt-0.5">Inscreva-se no YouTube</p>
-            </div>
-          </a>
-          {sortedEventos.map((e) => (
-            <button key={e.id} onClick={() => setSelected(e)} className="rounded-xl overflow-hidden border text-left focus:outline-none focus:ring-2" style={{ borderColor: C.line }}>
+        <CarrosselLento
+          itens={[{ id: "canal", canal: true }, ...sortedEventos]}
+          intervalo={8000}
+          desktop={3}
+          renderItem={(e) => e.canal ? (
+            <a href="https://www.youtube.com/@avivardoespirito" target="_blank" rel="noreferrer" className="rounded-xl overflow-hidden border block h-full" style={{ borderColor: C.line }}>
+              <img src={DIVULGACAO_BANNER} alt="Inscreva-se no canal Avivar do Espírito — conheça nossos e-books" className="w-full h-44 object-cover" />
+              <div className="p-3">
+                <p className="text-xs font-mono" style={{ color: C.stone }}>Canal Avivar</p>
+                <p className="font-display font-semibold text-sm mt-0.5">Inscreva-se no YouTube</p>
+              </div>
+            </a>
+          ) : (
+            <button onClick={() => setSelected(e)} className="rounded-xl overflow-hidden border text-left focus:outline-none focus:ring-2 block w-full h-full" style={{ borderColor: C.line }}>
               <ImgOrPlaceholder url={e.imageUrl} alt={e.titulo} className="w-full h-44 object-cover" ph="Banner do evento — adicionar depois" />
               <div className="p-3">
                 <p className="font-display font-semibold text-sm">{e.titulo}</p>
@@ -4750,8 +4873,8 @@ function EventosGaleria({ eventos, saveEventos, galeria, saveGaleria, adminMode,
                 <p className="text-xs mt-0.5 flex items-center gap-1" style={{ color: C.stone }}><MapPin size={11} />{e.local}</p>
               </div>
             </button>
-          ))}
-        </div>
+          )}
+        />
         {selected && (
           <div className="mt-6 rounded-xl border p-5" style={{ borderColor: C.line }}>
             <VoltarBtn onClick={() => setSelected(null)} className="mb-2" />
@@ -4808,8 +4931,23 @@ function EventosGaleria({ eventos, saveEventos, galeria, saveGaleria, adminMode,
                   </div>
                 )}
               </div>
+              {fotos.length > 0 && (
+                <div className="mt-4">
+                  <CarrosselLento
+                    itens={fotos.map((f, idx) => ({ id: idx, f }))}
+                    intervalo={6500}
+                    desktop={3}
+                    gap={8}
+                    renderItem={(it) => (
+                      <button onClick={() => setAmpliada(it.f)} className="block w-full aspect-[4/3] rounded-md overflow-hidden focus:outline-none focus:ring-2" style={{ background: C.parchmentDeep }} aria-label="Ampliar a foto">
+                        <FotoKv src={it.f} alt={tituloSessao(g)} className="w-full h-full object-cover" ph="Foto" />
+                      </button>
+                    )}
+                  />
+                </div>
+              )}
               <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2 mt-4">
-                {fotos.map((f, idx) => (
+                {adminMode && fotos.map((f, idx) => (
                   <div key={idx} className="relative group">
                     <button onClick={() => setAmpliada(f)} className="block w-full aspect-[4/3] rounded-md overflow-hidden focus:outline-none focus:ring-2" style={{ background: C.parchmentDeep }}>
                       <FotoKv src={f} alt={tituloSessao(g)} className="w-full h-full object-cover" ph="Foto" />
@@ -5969,14 +6107,14 @@ function BibliotecaAvivar({ items, save, adminMode, setPage }) {
   // não são "à venda" (linkLoja). O admin continua vendo, com aviso, e eles reaparecem quando
   // um PDF for cadastrado.
   const baixavelOuVenda = (b) => !!b.pdfUrl || !!b.linkLoja;
-  const sorted = [...(items || [])].filter((b) => baixavelOuVenda(b) || adminMode).sort((a, b) => (a.titulo || "").localeCompare(b.titulo || "", "pt-BR"));
+  const sorted = [...(items || [])].filter((b) => baixavelOuVenda(b) || adminMode).sort((a, b) => (!!b.linkLoja - !!a.linkLoja) || (a.titulo || "").localeCompare(b.titulo || "", "pt-BR")); // os Códigos Avivar vêm primeiro
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
       <Eyebrow><Library size={12} className="inline mr-1" />Leitura livre para todos</Eyebrow>
       <SectionTitle>Biblioteca Avivar</SectionTitle>
       <p className="text-sm mt-2" style={{ color: C.stone }}>
-        Livros abertos ao público em geral. Os títulos exclusivos de Códigos Avivar ficam só na área de acesso por senha.
+        Biblioteca dos Códigos Avivar e de outros livros abertos ao público. Os títulos exclusivos ficam só na área de acesso por senha.
       </p>
 
       {sorted.length === 0 && <div className="mt-6"><Empty text="Nenhum livro cadastrado ainda." /></div>}
@@ -5988,7 +6126,7 @@ function BibliotecaAvivar({ items, save, adminMode, setPage }) {
               <div className="relative">
                 <ImgOrPlaceholder url={b.capaUrl} alt={b.titulo} className="w-full h-16 sm:h-20 object-cover" ph={b.titulo} />
                 {b.linkLoja && (
-                  <span className="absolute top-1.5 right-1.5 text-[9px] font-mono px-1.5 py-0.5 rounded-full text-white" style={{ background: C.emberDeep }}>à venda</span>
+                  <span className="absolute top-1.5 right-1.5 text-[9px] font-mono px-1.5 py-0.5 rounded-full text-white" style={{ background: C.violet }}>Códigos Avivar</span>
                 )}
               </div>
               <div className="p-3">
@@ -6021,8 +6159,8 @@ function BibliotecaAvivar({ items, save, adminMode, setPage }) {
             {selected.sinopse && <p className="text-sm mt-3 whitespace-pre-line" style={{ color: C.ink }}>{selected.sinopse}</p>}
             <div className="mt-4 flex items-center gap-3 flex-wrap">
               {selected.linkLoja ? (
-                <button onClick={() => setPage && setPage("loja")}>
-                  <Btn><ShoppingBag size={14} /> Ver na Loja Avivar</Btn>
+                <button onClick={() => setPage && setPage("codigos")}>
+                  <Btn><KeyRound size={14} /> Conhecer em Códigos Avivar</Btn>
                 </button>
               ) : selected.pdfUrl ? (
                 <a href={selected.pdfUrl} download>
@@ -6079,7 +6217,7 @@ function PixCard({ icon: Icon, titulo, desc, pixKey, mercadoPagoUrl, nomeRecebed
       </div>
       <p className="text-xs mb-3" style={{ color: C.stone }}>{desc}</p>
       <p className="text-xs font-mono uppercase" style={{ color: C.stone }}>Chave PIX</p>
-      <p className="text-sm font-mono break-all mt-0.5" style={{ color: C.ink }}>{pixKey || "Chave PIX ainda não cadastrada"}</p>
+      <PixUmaLinha chave={pixKey} max={14} className="mt-0.5" style={{ color: C.ink }} />
       <div className="flex gap-2 mt-3 flex-wrap">
         {pixKey && (
           <Btn variant="ghost" onClick={copiar}>
@@ -7942,20 +8080,187 @@ function historicoCertificado(c) {
   }
 }
 
+/* ---------------------------------------------------------------- */
+/* Festa: balões que sobem e explodem + confete dourado.              */
+/* Usada ao abrir um certificado e ao confirmar presença na Escala.   */
+/* ---------------------------------------------------------------- */
+const CORES_BALAO = ["#E14D3A", "#F2A33A", "#E9C765", "#8E3FD1", "#2E8B57", "#3A8FD1", "#E85DA5"];
+function FestaBaloes({ rodada, onFim, texto = "" }) {
+  const itens = useMemo(() => Array.from({ length: 16 }, (_, i) => ({
+    x: 4 + Math.round((i * 92) / 15 + Math.random() * 5),
+    yf: 12 + Math.round(Math.random() * 30),
+    dur: 2200 + Math.round(Math.random() * 1300),
+    atraso: Math.round(Math.random() * 700),
+    cor: CORES_BALAO[i % CORES_BALAO.length],
+    faiscas: Array.from({ length: 8 }, (_, k) => ({ dx: Math.round(Math.cos((k / 8) * 6.283) * (38 + Math.random() * 26)), dy: Math.round(Math.sin((k / 8) * 6.283) * (38 + Math.random() * 26)) })),
+  })), [rodada]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!rodada) return undefined;
+    const t = setTimeout(() => { if (onFim) onFim(); }, 5200);
+    return () => clearTimeout(t);
+  }, [rodada]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!rodada) return null;
+  return (
+    <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 80 }}>
+      {itens.map((b, i) => (
+        <React.Fragment key={i}>
+          <span className="absolute" style={{ left: `${b.x}%`, top: `${b.yf}vh`, width: 34, height: 44, marginLeft: -17, borderRadius: "50% 50% 48% 48%", background: `radial-gradient(circle at 35% 30%, #ffffffcc, ${b.cor} 45%, ${b.cor}dd)`, boxShadow: `inset -4px -6px 10px #00000022`, "--sobe": `${100 - b.yf + 12}vh`, animation: `baloeSobe ${b.dur}ms cubic-bezier(.3,.1,.4,1) ${b.atraso}ms both` }}>
+            <span style={{ position: "absolute", left: "50%", bottom: -22, width: 1.5, height: 22, background: "#ffffff99" }} />
+          </span>
+          {b.faiscas.map((f, k) => (
+            <span key={k} className="absolute" style={{ left: `${b.x}%`, top: `${b.yf}vh`, width: 7, height: 7, marginLeft: -3, marginTop: 18, borderRadius: k % 2 ? 2 : "50%", background: k % 2 ? "#E9C765" : b.cor, "--dx": `${f.dx}px`, "--dy": `${f.dy}px`, opacity: 0, animation: `baloePop 700ms ease-out ${b.atraso + b.dur - 40}ms both` }} />
+          ))}
+        </React.Fragment>
+      ))}
+      {texto && (
+        <div className="absolute left-0 right-0 text-center" style={{ top: "42%", animation: "festaTexto 3.6s ease-out .3s both" }}>
+          <span className="inline-block font-script text-4xl sm:text-6xl px-6 py-2 rounded-2xl" style={{ color: "#FFF3C4", background: "#2a1b66cc", textShadow: "0 2px 14px #000", border: "2px solid #E9C765" }}>{texto}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* Certificados — PRIVADOS. A pessoa entra na sessão, digita o código */
+/* do SEU certificado e só então ele aparece (com vida: brilho, leve  */
+/* flutuar, inclinação 3D que segue o dedo/mouse, faíscas e selo).    */
+/* Administração (ou setor "certificados") vê e gerencia todos.       */
+/* ---------------------------------------------------------------- */
+const gerarCodigoCert = () => {
+  const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let c = "";
+  try { const r = window.crypto.getRandomValues(new Uint32Array(8)); for (let i = 0; i < 8; i += 1) c += A[r[i] % A.length]; }
+  catch (e) { for (let i = 0; i < 8; i += 1) c += A[Math.floor(Math.random() * A.length)]; }
+  return c.slice(0, 4) + "-" + c.slice(4);
+};
+const certImgCache = {};
+function useCertImagem(c) {
+  const [src, setSrc] = useState(c.imagem || certImgCache[c.id] || "");
+  useEffect(() => {
+    if (c.imagem) { setSrc(c.imagem); return undefined; }
+    if (certImgCache[c.id]) { setSrc(certImgCache[c.id]); return undefined; }
+    let vivo = true;
+    if (c.id) loadKey("avivar:certimg:" + c.id, null).then((v) => { const d = v && typeof v.d === "string" ? v.d : ""; if (d) certImgCache[c.id] = d; if (vivo) setSrc(d); });
+    return () => { vivo = false; };
+  }, [c.id, c.imagem]);
+  return src;
+}
+
+function CertificadoVivo({ c, onAmpliar, atraso = 0 }) {
+  const ref = useRef(null);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const src = useCertImagem(c);
+  const mover = (e) => {
+    const el = ref.current;
+    if (!el || typeof e.clientX !== "number") return;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    setTilt({ x: Math.round(-py * 14 * 10) / 10, y: Math.round(px * 18 * 10) / 10 });
+  };
+  const faiscas = [[8, 12, 0], [88, 18, 0.7], [16, 78, 1.3], [92, 70, 0.3], [50, 6, 1.9], [60, 90, 1.1], [4, 46, 2.3], [96, 44, 1.6]];
+  return (
+    <div className="cert-vivo-entrada" style={{ animationDelay: `${atraso}ms` }}>
+      <div className="cert-flutua">
+        <div
+          ref={ref}
+          onPointerMove={mover}
+          onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+          onClick={() => src && onAmpliar && onAmpliar(src)}
+          role={src ? "button" : undefined}
+          aria-label={src ? `Ampliar o certificado de ${c.nome}` : undefined}
+          className="relative rounded-xl overflow-hidden"
+          style={{ transform: `perspective(900px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, transition: "transform .18s ease-out", border: "3px solid #E9C765", boxShadow: "0 0 0 1px #8B6F1F, 0 12px 30px #00000055, 0 0 28px #E9C76577", background: "#1b1230", cursor: src ? "zoom-in" : "default" }}
+        >
+          {src
+            ? <img src={src} alt={`Certificado de ${c.nome}`} className="w-full block" style={{ aspectRatio: "1.414 / 1", objectFit: "contain", background: "#fffdf6" }} />
+            : <div className="w-full flex flex-col items-center justify-center gap-2" style={{ aspectRatio: "1.414 / 1", color: "#E9C765", background: "linear-gradient(135deg,#2a1b66,#5B2394)" }}><Award size={52} /><span className="text-xs font-mono">{c.tipo}</span></div>}
+          <span className="cert-brilho" aria-hidden="true" />
+          {faiscas.map(([x, y, d], i) => (
+            <span key={i} aria-hidden="true" className="absolute pointer-events-none" style={{ left: `${x}%`, top: `${y}%`, color: "#FFF3C4", fontSize: 14 + (i % 3) * 4, textShadow: "0 0 8px #E9C765", animation: `certFaisca 2.6s ease-in-out ${d}s infinite` }}>✦</span>
+          ))}
+          <span aria-hidden="true" className="absolute right-2 bottom-2 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "linear-gradient(135deg,#E9C765,#B8902B)", color: "#2a1b66", animation: "certSelo 3s ease-in-out infinite", border: "2px solid #fff8" }}><Award size={18} /></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Porta do salão: o certificado só abre com o código entregue pela igreja.
+function CertificadoPorta() {
+  const [codigo, setCodigo] = useState("");
+  const [buscando, setBuscando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [itens, setItens] = useState(null);
+  const [ampliada, setAmpliada] = useState(null);
+  const [festa, setFesta] = useState(0);
+  const abrir = async () => {
+    if (buscando || !codigo.trim()) return;
+    setBuscando(true); setErro("");
+    const r = await certificadoPorCodigo(codigo);
+    setBuscando(false);
+    if (r.ok && r.itens.length) { setItens(r.itens); setFesta((n) => n + 1); return; }
+    setErro(r.motivo === "muitas_tentativas" ? "Muitas tentativas. Aguarde alguns minutos e tente de novo." : r.motivo === "sem_conexao" ? "Sem conexão com o servidor. Tente de novo." : "Código não encontrado. Confira o código que a igreja lhe entregou.");
+  };
+  if (itens) {
+    return (
+      <div className="cert-salao rounded-2xl p-4 sm:p-6 mt-6" style={{ background: "linear-gradient(160deg,#1b1230,#2a1b66 55%,#3b1d8f)", border: "2px solid #E9C765" }}>
+        <FestaBaloes rodada={festa} texto="Paz do Senhor!" />
+        <p className="text-center font-script text-3xl sm:text-4xl" style={{ color: "#FFF3C4" }}>Que o Senhor continue abençoando você!</p>
+        <p className="text-center text-xs mt-1" style={{ color: "#ffffffb3" }}>Toque no certificado para ampliar. Este é um documento pessoal — não o compartilhe publicamente.</p>
+        <div className={`grid gap-6 mt-6 ${itens.length > 1 ? "sm:grid-cols-2" : "max-w-2xl mx-auto"}`}>
+          {itens.map((c, i) => (
+            <div key={c.id}>
+              <CertificadoVivo c={c} onAmpliar={setAmpliada} atraso={i * 250} />
+              <div className="mt-3 text-center">
+                <p className="text-[10px] font-mono uppercase tracking-wide" style={{ color: "#E9C765" }}>{c.tipo}{c.data ? ` · ${fmtDate(c.data)}` : ""}</p>
+                <h4 className="font-display font-semibold text-lg text-white">{c.nome}</h4>
+                <p className="text-sm leading-relaxed mt-1" style={{ color: "#ffffffdd" }}>{c.historico || historicoCertificado(c)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="text-center mt-6"><button onClick={() => { setItens(null); setCodigo(""); }} className="text-xs underline" style={{ color: "#E9C765" }}>Fechar e sair do salão</button></div>
+        {ampliada && <FotoAmpliadaKv src={ampliada} onClose={() => setAmpliada(null)} />}
+      </div>
+    );
+  }
+  return (
+    <div className="mt-6 max-w-md mx-auto rounded-2xl p-6 text-center" style={{ background: "linear-gradient(160deg,#1b1230,#2a1b66)", border: "2px solid #E9C765", boxShadow: "0 0 30px #E9C76544" }}>
+      <div className="mx-auto w-20 h-20 rounded-full flex items-center justify-center cert-porta-pulso" style={{ background: "radial-gradient(circle,#E9C76555,#E9C76511)", border: "2px solid #E9C765", color: "#E9C765" }}>
+        <Lock size={34} />
+      </div>
+      <h3 className="font-display font-bold text-xl text-white mt-4">Salão dos Certificados</h3>
+      <p className="text-sm mt-1" style={{ color: "#ffffffbb" }}>Os certificados são pessoais e ficam guardados. Digite o código que a igreja lhe entregou para abrir o seu.</p>
+      <div className="mt-4 text-left">
+        <label className="text-[11px] font-mono uppercase" style={{ color: "#E9C765" }}>Código do certificado</label>
+        <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") abrir(); }} placeholder="Ex.: K7QM-4XPD" autoComplete="off" className="w-full mt-1 px-3 py-2 rounded-md font-mono tracking-widest text-center text-lg outline-none" style={{ background: "#ffffff14", color: "#fff", border: "1px solid #E9C76588" }} />
+      </div>
+      {erro && <p className="text-xs mt-2" style={{ color: "#F2A6A6" }}>{erro}</p>}
+      <button onClick={abrir} disabled={buscando} className="mt-4 w-full px-4 py-2.5 rounded-md font-bold text-sm" style={{ background: "linear-gradient(135deg,#E9C765,#B8902B)", color: "#2a1b66", opacity: buscando ? 0.7 : 1 }}>
+        {buscando ? "Abrindo…" : "Abrir meu certificado"}
+      </button>
+      <p className="text-[11px] mt-3" style={{ color: "#ffffff88" }}>Não tem o código? Peça à liderança da igreja.</p>
+    </div>
+  );
+}
+
 function CertificadoEditor({ valor, onSalvar, onFechar }) {
-  const [v, setV] = useState(() => ({ tipo: "Batismo", genero: "M", exibirImagem: true, ...valor }));
+  const [v, setV] = useState(() => ({ tipo: "Batismo", genero: "M", ativo: true, codigo: gerarCodigoCert(), telefone: "", ...valor }));
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState("");
   const set = (k, x) => setV((a) => ({ ...a, [k]: x }));
+  const src = useCertImagem({ id: v.id, imagem: v.novaImagem });
   const trocarImagem = async (file) => {
     if (!file) return;
-    setEnviando(true);
-    setAviso("");
-    try { set("imagem", await enviarImagemKv(file, 1800, 0.86)); } catch (e) { setAviso("Não foi possível enviar a imagem. Use uma foto/imagem (JPG ou PNG) e tente de novo."); }
+    setEnviando(true); setAviso("");
+    try { set("novaImagem", await comprimirImagem(file, 1500, 0.8)); } catch (e) { setAviso("Não foi possível ler a imagem. Use uma foto/imagem (JPG ou PNG) e tente de novo."); }
     setEnviando(false);
   };
   const salvar = () => {
     if (!(v.nome || "").trim()) { setAviso("Informe o nome."); return; }
+    if (normalizarCodigoLocal(v.codigo).length < 6) { setAviso("O código precisa ter ao menos 6 letras/números."); return; }
     const final = { ...v, nome: v.nome.trim() };
     if (!(final.historico || "").trim()) final.historico = historicoCertificado(final);
     onSalvar(final);
@@ -7964,7 +8269,7 @@ function CertificadoEditor({ valor, onSalvar, onFechar }) {
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: "#000000cc" }}>
       <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border-2 p-5" style={{ background: C.cream, borderColor: C.gold }}>
         <button onClick={onFechar} className="absolute top-2 right-2 p-1.5 rounded-full" style={{ background: "#00000022" }} aria-label="Fechar"><X size={16} /></button>
-        <p className="text-xs font-mono mb-3" style={{ color: C.stone }}>ADMIN · {valor && valor.id ? "editar certificado" : "novo certificado"}</p>
+        <p className="text-xs font-mono mb-3" style={{ color: C.stone }}>{valor && valor.id ? "editar certificado" : "novo certificado"} · fica guardado no cofre privado</p>
         <div className="grid sm:grid-cols-2 gap-3">
           <Field label="Tipo">
             <select className={inputCls} style={{ borderColor: C.line }} value={v.tipo} onChange={(e) => set("tipo", e.target.value)}>
@@ -7979,28 +8284,31 @@ function CertificadoEditor({ valor, onSalvar, onFechar }) {
               <option value="F">Feminino (batizada, consagrada…)</option>
             </select>
           </Field>
+          <Field label="WhatsApp da pessoa (para enviar o código)"><input className={inputCls} style={{ borderColor: C.line }} value={v.telefone || ""} placeholder="DDD + número" onChange={(e) => set("telefone", e.target.value)} /></Field>
+          <Field label="Código de acesso (a pessoa digita para abrir)">
+            <div className="flex gap-2">
+              <input className={`${inputCls} font-mono tracking-widest`} style={{ borderColor: C.line }} value={v.codigo || ""} onChange={(e) => set("codigo", e.target.value.toUpperCase())} />
+              <button type="button" onClick={() => set("codigo", gerarCodigoCert())} className="text-xs underline whitespace-nowrap" style={{ color: C.violet }}>novo código</button>
+            </div>
+          </Field>
           <div className="sm:col-span-2">
-            <Field label="Breve histórico (aparece abaixo do certificado)">
+            <Field label="Breve histórico (aparece junto do certificado)">
               <textarea rows={4} className={inputCls} style={{ borderColor: C.line }} value={v.historico || ""} onChange={(e) => set("historico", e.target.value)} />
             </Field>
             <button onClick={() => set("historico", historicoCertificado(v))} className="mt-1 text-xs underline font-semibold" style={{ color: C.violet }}>gerar o texto automático com os dados acima</button>
           </div>
           <div className="sm:col-span-2 flex gap-4 items-start">
             <div className="w-40 shrink-0 rounded-lg overflow-hidden border" style={{ borderColor: C.line, background: C.parchmentDeep }}>
-              <FotoKv src={v.imagem} alt={v.nome} className="w-full h-28 object-contain" ph="Sem imagem" />
+              {src ? <img src={src} alt={v.nome} className="w-full h-28 object-contain" /> : <div className="w-full h-28 flex items-center justify-center text-xs" style={{ color: C.stone }}>Sem imagem</div>}
             </div>
             <div className="flex-1 space-y-2 min-w-0">
               <label className="inline-block text-xs px-3 py-1.5 rounded-md border cursor-pointer font-semibold" style={{ borderColor: C.violet, color: C.violet }}>
-                {enviando ? "Enviando…" : v.imagem ? "Trocar imagem do certificado" : "Inserir imagem do certificado"}
+                {enviando ? "Lendo…" : src ? "Trocar imagem do certificado" : "Inserir imagem do certificado"}
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => trocarImagem(e.target.files && e.target.files[0])} />
               </label>
-              {v.imagem && <button onClick={() => set("imagem", "")} className="block text-xs underline" style={{ color: "#B03428" }}>remover imagem</button>}
-              <Field label="Ou endereço (URL) da imagem">
-                <input type="url" className={inputCls} style={{ borderColor: C.line }} value={(v.imagem || "").startsWith("kv:") ? "" : v.imagem || ""} placeholder="https://…" onChange={(e) => set("imagem", e.target.value)} />
-              </Field>
               <label className="flex items-start gap-2 text-xs" style={{ color: C.ink }}>
-                <input type="checkbox" className="mt-0.5" checked={v.exibirImagem !== false} onChange={(e) => set("exibirImagem", e.target.checked)} />
-                <span>Mostrar a imagem do certificado ao público (desmarque para mostrar só o nome, a data e o histórico — o certificado traz data de nascimento e nome dos pais).</span>
+                <input type="checkbox" className="mt-0.5" checked={v.ativo !== false} onChange={(e) => set("ativo", e.target.checked)} />
+                <span>Código ativo (desmarque para bloquear a abertura deste certificado sem apagá-lo).</span>
               </label>
             </div>
           </div>
@@ -8014,108 +8322,123 @@ function CertificadoEditor({ valor, onSalvar, onFechar }) {
     </div>
   );
 }
+const normalizarCodigoLocal = (c) => String(c || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 const CERT_GRUPOS = [
-  { chave: "pastoral", titulo: "DIPLOMAS PASTORAIS", tipos: ["Consagração pastoral"], novoTipo: "Consagração pastoral", vagas: 6, rotulo: "Inserir diploma pastoral" },
-  { chave: "batismal", titulo: "DIPLOMAS BATISMAIS", tipos: ["Batismo"], novoTipo: "Batismo", rotulo: "Inserir diploma batismal" },
-  { chave: "apresentacao", titulo: "CERTIFICADOS DE APRESENTAÇÃO INFANTIL", tipos: ["Apresentação de criança"], novoTipo: "Apresentação de criança", rotulo: "Inserir certificado de apresentação" },
-  { chave: "outros", titulo: "OUTROS CERTIFICADOS E CONSAGRAÇÕES", tipos: ["Consagração de obreiro", "Outro"], novoTipo: "Consagração de obreiro", rotulo: "Inserir certificado", soComItens: true },
+  { chave: "pastoral", titulo: "DIPLOMAS PASTORAIS", tipos: ["Consagração pastoral"], novoTipo: "Consagração pastoral" },
+  { chave: "batismal", titulo: "DIPLOMAS BATISMAIS", tipos: ["Batismo"], novoTipo: "Batismo" },
+  { chave: "apresentacao", titulo: "CERTIFICADOS DE APRESENTAÇÃO INFANTIL", tipos: ["Apresentação de criança"], novoTipo: "Apresentação de criança" },
+  { chave: "outros", titulo: "OUTROS CERTIFICADOS E CONSAGRAÇÕES", tipos: ["Consagração de obreiro", "Outro"], novoTipo: "Consagração de obreiro" },
 ];
 
-function Certificados({ items, save, adminMode }) {
+// Gestão (administração ou setor "certificados"): vê todos, cadastra, entrega o código e migra os antigos.
+function CertificadosGestao({ items, save, antigos, limparAntigos }) {
   const lista = Array.isArray(items) ? items : [];
   const [editor, setEditor] = useState(null);
   const [ampliada, setAmpliada] = useState(null);
+  const [migrando, setMigrando] = useState("");
+  const [copiado, setCopiado] = useState("");
   const ordenar = (arr) => [...arr].sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")) || (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
-  const salvarItem = (v) => save(v.id ? lista.map((c) => (c.id === v.id ? { ...c, ...v } : c)) : [...lista, { ...v, id: uid() }]);
+  const salvarItem = async (v) => {
+    const { novaImagem, ...resto } = v;
+    const id = resto.id || uid();
+    if (novaImagem) { await saveKey("avivar:certimg:" + id, { d: novaImagem }); certImgCache[id] = novaImagem; }
+    const final = { ...resto, id, imagem: undefined };
+    delete final.imagem;
+    save(resto.id ? lista.map((c) => (c.id === id ? { ...c, ...final } : c)) : [...lista, final]);
+  };
   const remover = (c) => { if (window.confirm(`Remover o certificado de ${c.nome}?`)) save(lista.filter((x) => x.id !== c.id)); };
   const tiposConhecidos = CERT_GRUPOS.flatMap((g) => g.tipos);
   const grupoDe = (g) => lista.filter((c) => g.tipos.includes(c.tipo) || (g.chave === "outros" && !tiposConhecidos.includes(c.tipo)));
-  const cartao = (c) => {
-    const mostra = c.imagem && c.exibirImagem !== false;
-    const podeVer = mostra || (adminMode && c.imagem);
-    return (
-      <div key={c.id} className="rounded-xl border overflow-hidden flex flex-col" style={{ borderColor: C.gold, background: C.cream }}>
-        <button
-          onClick={() => podeVer && setAmpliada(c.imagem)}
-          className="block w-full text-left focus:outline-none focus:ring-2"
-          style={{ background: C.parchmentDeep, cursor: podeVer ? "zoom-in" : "default" }}
-          title={podeVer ? "Ampliar o certificado" : ""}
-        >
-          {podeVer
-            ? <FotoKv src={c.imagem} alt={`Certificado de ${c.nome}`} className="w-full aspect-[1.414/1] object-contain" ph="Certificado" />
-            : <div className="w-full aspect-[1.414/1] flex flex-col items-center justify-center gap-2" style={{ color: C.goldDeep }}><Award size={44} /><span className="text-xs font-mono">{c.tipo}</span></div>}
-        </button>
-        <div className="p-4 flex-1 flex flex-col">
-          <p className="text-[10px] font-mono uppercase tracking-wide" style={{ color: C.ember }}>{c.tipo}{c.data ? ` · ${fmtDate(c.data)}` : ""}</p>
-          <h4 className="font-display font-semibold text-base leading-snug mt-0.5" style={{ color: C.ink }}>{c.nome}</h4>
-          <p className="text-sm leading-relaxed mt-2" style={{ color: C.ink }}>{c.historico || historicoCertificado(c)}</p>
-          {adminMode && (
-            <div className="flex gap-4 mt-3 pt-2 border-t" style={{ borderColor: C.line }}>
-              <button onClick={() => setEditor(c)} className="text-xs underline font-semibold" style={{ color: C.violet }}>editar</button>
-              <button onClick={() => remover(c)} className="text-xs underline" style={{ color: "#B03428" }}>remover</button>
-              {c.imagem && c.exibirImagem === false && <span className="text-[10px] font-mono ml-auto" style={{ color: C.stone }}>imagem oculta ao público</span>}
-            </div>
-          )}
+  const mensagem = (c) => `Paz do Senhor, ${c.nome}! O seu certificado de ${c.tipo}${c.data ? " (" + fmtDate(c.data) + ")" : ""} está guardado no site do Ministério Avivar do Espírito. Para abrir: acesse avivardoespirito.com.br, entre em Ministério › Certificados e digite o seu código: ${c.codigo}. É um documento pessoal; guarde o código com carinho. Deus o abençoe!`;
+  const copiar = (c) => { try { navigator.clipboard.writeText(c.codigo); setCopiado(c.id); setTimeout(() => setCopiado(""), 1800); } catch (e) { /* sem área de transferência */ } };
+  const migrar = async () => {
+    if (!antigos.length) return;
+    setMigrando("Migrando… não feche a página.");
+    const novos = [...lista];
+    let feitos = 0;
+    for (const a of antigos) {
+      try {
+        let dataUrl = "";
+        const src = a.imagem || "";
+        if (src.startsWith("kv:")) { dataUrl = await carregarImagemKv(src.slice(3)); }
+        else if (src) {
+          const resp = await fetch(src); const blob = await resp.blob();
+          dataUrl = await comprimirImagem(blob, 1500, 0.8);
+        }
+        const id = uid();
+        if (dataUrl) await saveKey("avivar:certimg:" + id, { d: dataUrl });
+        novos.push({ id, tipo: a.tipo, nome: a.nome, data: a.data || "", genero: a.genero || "M", historico: a.historico || historicoCertificado(a), codigo: gerarCodigoCert(), telefone: "", ativo: true });
+        feitos += 1;
+      } catch (e) { /* segue com os demais */ }
+    }
+    save(novos);
+    if (feitos === antigos.length) { limparAntigos(); setMigrando(`✓ ${feitos} certificado(s) levados para o cofre privado e retirados da área pública.`); }
+    else setMigrando(`${feitos} de ${antigos.length} migrados. Os demais continuam no cadastro antigo — tente de novo.`);
+  };
+  const cartao = (c, i) => (
+    <div key={c.id} className="rounded-xl border p-3 flex flex-col gap-3" style={{ borderColor: C.gold, background: C.cream }}>
+      <CertificadoVivo c={c} onAmpliar={setAmpliada} atraso={i * 120} />
+      <div>
+        <p className="text-[10px] font-mono uppercase tracking-wide" style={{ color: C.ember }}>{c.tipo}{c.data ? ` · ${fmtDate(c.data)}` : ""}{c.ativo === false ? " · BLOQUEADO" : ""}</p>
+        <h4 className="font-display font-semibold text-base leading-snug" style={{ color: C.ink }}>{c.nome}</h4>
+        <p className="text-sm leading-relaxed mt-1" style={{ color: C.ink }}>{c.historico || historicoCertificado(c)}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-mono tracking-widest px-2 py-1 rounded-md border" style={{ borderColor: C.line, background: "#fff" }}>{c.codigo}</span>
+          <button onClick={() => copiar(c)} className="underline font-semibold" style={{ color: C.violet }}>{copiado === c.id ? "copiado!" : "copiar código"}</button>
+          {c.telefone && <a href={waLink(c.telefone, mensagem(c))} target="_blank" rel="noreferrer" className="underline font-semibold" style={{ color: "#1B8A55" }}>enviar código no WhatsApp</a>}
+        </div>
+        <div className="flex gap-4 mt-3 pt-2 border-t" style={{ borderColor: C.line }}>
+          <button onClick={() => setEditor(c)} className="text-xs underline font-semibold" style={{ color: C.violet }}>editar</button>
+          <button onClick={() => remover(c)} className="text-xs underline" style={{ color: "#B03428" }}>remover</button>
         </div>
       </div>
-    );
-  };
+    </div>
+  );
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-      <Eyebrow><Award size={12} className="inline mr-1" />Testemunho público de fé</Eyebrow>
-      <SectionTitle>Certificados</SectionTitle>
-      <p className="text-sm max-w-2xl" style={{ color: C.ink }}>
-        Diplomas pastorais, batismos e apresentações de crianças ao Senhor no Ministério Avivar do Espírito — cada certificado com o seu breve histórico.
-      </p>
-
-      {adminMode && (
-        <div className="mt-4">
-          <Btn onClick={() => setEditor({})}><Plus size={16} /> Novo certificado</Btn>
+    <div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Btn onClick={() => setEditor({})}><Plus size={16} /> Novo certificado</Btn>
+        <span className="text-xs" style={{ color: C.stone }}>Cada certificado tem um código; quem tem o código abre só o seu. Nada fica visível ao público.</span>
+      </div>
+      {antigos.length > 0 && (
+        <div className="mt-4 rounded-xl border-2 p-4" style={{ borderColor: "#B03428", background: "#FDF1EF" }}>
+          <p className="text-sm font-semibold" style={{ color: "#8A2218" }}>Atenção: {antigos.length} certificado(s) ainda estão no cadastro antigo, que é PÚBLICO.</p>
+          <p className="text-xs mt-1" style={{ color: C.ink }}>Clique para levá-los ao cofre privado (cada um ganha um código) e esvaziar o cadastro público. Depois, apague do GitHub os arquivos de certificados da pasta public (veja o LEIA-ME).</p>
+          <div className="mt-2 flex items-center gap-3"><Btn onClick={migrar}>Levar para o cofre privado</Btn>{migrando && <span className="text-xs font-semibold" style={{ color: migrando.startsWith("✓") ? "#1B8A55" : C.ink }}>{migrando}</span>}</div>
         </div>
       )}
-
       {CERT_GRUPOS.map((g) => {
         const itens = ordenar(grupoDe(g));
-        if (itens.length === 0 && g.soComItens) return null;
-        const vazias = adminMode && g.vagas ? Math.max(0, g.vagas - itens.length) : 0;
-        if (itens.length === 0 && !adminMode) return null;
+        if (itens.length === 0) return null;
         return (
           <div key={g.chave} className="mt-9" data-grupo-cert={g.chave}>
             <div className="flex items-end justify-between gap-3 border-b-2 pb-1.5" style={{ borderColor: C.gold }}>
               <h3 className="font-display font-bold text-lg sm:text-xl tracking-wide" style={{ color: C.violet }}>{g.titulo}</h3>
-              <span className="text-[10px] font-mono uppercase" style={{ color: C.stone }}>{g.vagas ? `${itens.length} de ${Math.max(g.vagas, itens.length)}` : itens.length}</span>
+              <span className="text-[10px] font-mono uppercase" style={{ color: C.stone }}>{itens.length}</span>
             </div>
-            {itens.length === 0 && vazias === 0 ? (
-              <div className="mt-4"><Empty text="Nenhum certificado nesta categoria ainda." /></div>
-            ) : (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-                {itens.map(cartao)}
-                {Array.from({ length: vazias }).map((_, i) => (
-                  <button
-                    key={`vaga-${i}`}
-                    onClick={() => setEditor({ tipo: g.novoTipo })}
-                    className="rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 aspect-[1.414/1] min-h-[150px] hover:brightness-95 focus:outline-none focus:ring-2"
-                    style={{ borderColor: C.gold, background: C.parchmentDeep, color: C.goldDeep }}
-                    title={g.rotulo}
-                  >
-                    <Plus size={30} />
-                    <span className="text-xs font-semibold px-3 text-center">{g.rotulo}</span>
-                    <span className="text-[10px] font-mono" style={{ color: C.stone }}>vaga {itens.length + i + 1} de {g.vagas}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {adminMode && !g.vagas && !g.soComItens && (
-              <button onClick={() => setEditor({ tipo: g.novoTipo })} className="mt-3 text-xs underline font-semibold" style={{ color: C.violet }}>+ {g.rotulo}</button>
-            )}
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{itens.map(cartao)}</div>
           </div>
         );
       })}
-      {adminMode && editor && (
-        <CertificadoEditor valor={editor} onFechar={() => setEditor(null)} onSalvar={(v) => { salvarItem(v); setEditor(null); }} />
-      )}
+      {lista.length === 0 && <div className="mt-6"><Empty text="Nenhum certificado cadastrado ainda." /></div>}
+      {editor && <CertificadoEditor valor={editor} onFechar={() => setEditor(null)} onSalvar={async (v) => { await salvarItem(v); setEditor(null); }} />}
       {ampliada && <FotoAmpliadaKv src={ampliada} onClose={() => setAmpliada(null)} />}
+    </div>
+  );
+}
+
+function Certificados({ items, save, adminMode, podeGerir, antigos, limparAntigos }) {
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+      <Eyebrow><Award size={12} className="inline mr-1" />Testemunho público de fé · acesso reservado</Eyebrow>
+      <SectionTitle>Certificados</SectionTitle>
+      <p className="text-sm max-w-2xl" style={{ color: C.ink }}>
+        Diplomas pastorais, batismos e apresentações de crianças ao Senhor no Ministério Avivar do Espírito. Cada certificado é pessoal e só abre com o código entregue pela igreja.
+      </p>
+      {podeGerir
+        ? <CertificadosGestao items={items} save={save} antigos={antigos || []} limparAntigos={limparAntigos} />
+        : <CertificadoPorta />}
     </div>
   );
 }
@@ -8499,10 +8822,838 @@ async function hashPinObreiro(nome, pin) {
 }
 const gerarPin4 = () => String(Math.floor(Math.random() * 10000)).padStart(4, "0");
 
+/* ================================================================ */
+/* ROLETA DA ESCALA — cada função é uma imagem; o nome de quem foi   */
+/* escalado pisca; ele toca, confirma com o código de 4 dígitos e a  */
+/* foto dele aparece (pulsando) no lugar da imagem da função.        */
+/* ================================================================ */
+const slugPosto = (p) => semAcento(p).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const EMOJI_POSTO = { "abertura-e-semeadura": "🌱", pregacao: "📖", ofertas: "🎁", kids: "🧒", slides: "🖥️", midia: "🎥", recepcao: "🤝", louvor: "🎵", "anjos-de-luz": "🕊️" };
+const nucleoNome = (n) => semAcento(n).replace(/^(ir|irma|irmao|pr|pra|pastor|pastora|diacono|diaconisa|dc|dca|ap|miss)\.?\s+/, "").replace(/\s+/g, " ").trim();
+function fotoDoObreiro(nome, colaboradores) {
+  const alvo = nucleoNome(nome);
+  if (!alvo) return "";
+  const lista = (colaboradores || []).filter((c) => c && c.fotoUrl);
+  let c = lista.find((x) => nucleoNome(x.nome) === alvo);
+  if (!c) {
+    const primeiro = alvo.split(" ")[0];
+    const cands = lista.filter((x) => nucleoNome(x.nome).split(" ")[0] === primeiro);
+    if (cands.length === 1) c = cands[0];
+  }
+  return c ? c.fotoUrl : "";
+}
+
+// Versículos: só a REFERÊNCIA fica no código; o texto vem da Bíblia (NVI) ao vivo. Sem conexão, aparece só o tema.
+const MSG_GRATIDAO = [
+  { ref: "1 Co 15:58", tema: "Seu trabalho no Senhor não é em vão." },
+  { ref: "Gl 6:9", tema: "Não se canse de fazer o bem: a colheita vem." },
+  { ref: "Cl 3:23", tema: "Tudo de coração, como para o Senhor." },
+  { ref: "Mt 25:21", tema: "Servo bom e fiel, entre na alegria do seu Senhor." },
+  { ref: "Hb 6:10", tema: "Deus não esquece o seu trabalho e o seu amor." },
+  { ref: "Rm 12:11", tema: "Com zelo e fervor, servindo ao Senhor." },
+  { ref: "Sl 100:2", tema: "Sirva ao Senhor com alegria." },
+];
+const MSG_SERVICO = [
+  { ref: "1 Pe 4:10", tema: "Cada um serve com o dom que recebeu, uns aos outros." },
+  { ref: "Ef 2:10", tema: "Fomos criados em Cristo para boas obras." },
+  { ref: "Mc 10:45", tema: "Até o Filho do Homem veio para servir." },
+  { ref: "Js 24:15", tema: "Eu e a minha casa serviremos ao Senhor." },
+  { ref: "Is 6:8", tema: "“Eis-me aqui, envia-me.” — a resposta de quem ama." },
+];
+const MSG_VOLUNTARIO = [
+  { ref: "2 Co 9:7", tema: "Deus ama quem dá com alegria, não por obrigação." },
+  { ref: "Fm 1:14", tema: "O bem feito de livre vontade, não por força." },
+  { ref: "Ex 35:5", tema: "Quem tem o coração generoso traz a sua oferta." },
+  { ref: "1 Cr 29:9", tema: "O povo se alegrou ao servir de coração íntegro." },
+];
+const MSG_AMOR = [
+  { ref: "Jo 15:9", tema: "Jesus ama você, e o amor dele não depende da escala." },
+  { ref: "Rm 8:38-39", tema: "Nada nos separa do amor de Cristo." },
+  { ref: "Ap 3:20", tema: "Ele está à porta e bate; nunca força." },
+  { ref: "Mt 11:28", tema: "Venha a Jesus: ali há descanso." },
+];
+const MSG_LIVRO = [
+  { ref: "Ml 3:16", tema: "Existe um livro de memória diante do Senhor." },
+  { ref: "Ap 20:12", tema: "Os livros são abertos diante de Deus." },
+  { ref: "Sl 56:8", tema: "O Senhor guarda e anota cada passo e cada lágrima." },
+];
+const MSG_AUTORIDADE = [
+  { ref: "Lc 10:19", tema: "Autoridade recebida em nome de Jesus." },
+  { ref: "Mt 28:18", tema: "Toda a autoridade pertence a Jesus; Ele nos envia." },
+  { ref: "Jo 20:21", tema: "“Como o Pai me enviou, eu também envio vocês.”" },
+];
+const sorteia = (lista) => lista[Math.floor(Math.random() * lista.length)];
+function useVersiculo(ref) {
+  const [txt, setTxt] = useState("");
+  useEffect(() => {
+    let vivo = true;
+    setTxt("");
+    const r = BIB.lerReferencia(ref);
+    if (!r || !r.c || !r.v1) return undefined;
+    BIB.carregarBiblia("nvi").then(() => {
+      if (!vivo) return;
+      const cap = BIB.capitulo("nvi", r.abbr, r.c);
+      if (!cap) return;
+      setTxt(cap.filter((v) => v.n >= r.v1 && v.n <= (r.v2 || r.v1)).map((v) => BIB.limparTexto(v.t)).join(" "));
+    }).catch(() => { /* sem conexão: fica só o tema */ });
+    return () => { vivo = false; };
+  }, [ref]);
+  return txt;
+}
+function VersiculoCartao({ item, cor = "#E9C765", fundo = "#ffffff12", texto = "#fff" }) {
+  const t = useVersiculo(item.ref);
+  const nome = (() => { const r = BIB.lerReferencia(item.ref); return r ? BIB.textoReferencia(r.abbr, r.c, r.v1, r.v2) : item.ref; })();
+  return (
+    <div className="rounded-xl px-3 py-2.5 text-left" style={{ background: fundo, border: `1px solid ${cor}66` }}>
+      {t ? <p className="text-sm leading-snug italic" style={{ color: texto }}>“{t}”</p> : <p className="text-sm leading-snug italic" style={{ color: texto }}>{item.tema}</p>}
+      <p className="text-[11px] font-mono font-bold mt-1" style={{ color: cor }}>— {nome}</p>
+    </div>
+  );
+}
+
+function FuncaoImagem({ posto }) {
+  const slug = slugPosto(posto);
+  const tentativas = [`/escala/funcao-${slug}.jpg`, `/escala/funcao-${slug}.png`, `/escala/funcao-${slug}.webp`];
+  const [n, setN] = useState(0);
+  const cor = corTarjaPosto(posto);
+  if (n < tentativas.length) {
+    return <img src={tentativas[n]} alt={posto} className="absolute inset-0 w-full h-full object-cover" onError={() => setN((x) => x + 1)} draggable={false} />;
+  }
+  return (
+    <div className="absolute inset-0 flex items-center justify-center" style={{ background: `linear-gradient(145deg, ${cor}, #1b1230)` }}>
+      <span style={{ fontSize: 54, filter: "drop-shadow(0 4px 8px #0008)" }} aria-hidden="true">{EMOJI_POSTO[slug] || "✨"}</span>
+    </div>
+  );
+}
+
+function RoletaEscala({ itens, colaboradores, onNome, bloqueadoGeral }) {
+  const n = itens.length;
+  const [larg, setLarg] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1024));
+  useEffect(() => {
+    const f = () => setLarg(window.innerWidth);
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, []);
+  const cardW = larg < 640 ? 200 : 236;
+  const cardH = larg < 640 ? 318 : 336;
+  const [idx, setIdx] = useState(0);
+  const [arr, setArr] = useState(0); // arrasto em "cartões" (negativo = vai para o próximo)
+  const [pos, setPos] = useState(0); // posição contínua da roleta (anima suavemente até o alvo)
+  const posRef = useRef(0);
+  const alvo = idx - arr;
+  const [arrastando, setArrastando] = useState(false);
+  const ini = useRef(null);
+  const moveu = useRef(false);
+  const frente = ((idx % n) + n) % n;
+  const irPara = (i) => {
+    let d = i - frente;
+    if (d > n / 2) d -= n;
+    if (d < -n / 2) d += n;
+    setIdx((x) => x + d);
+  };
+  const aoPressionar = (e) => { ini.current = e.clientX; moveu.current = false; };
+  const aoMover = (e) => {
+    if (ini.current == null) return;
+    const dx = e.clientX - ini.current;
+    if (!moveu.current && Math.abs(dx) > 6) {
+      moveu.current = true;
+      setArrastando(true);
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* sem captura */ } // só captura quando de fato arrasta, para o toque nos nomes continuar funcionando
+    }
+    if (moveu.current) setArr(dx / (cardW * 0.8));
+  };
+  const aoSoltar = () => {
+    if (ini.current == null) return;
+    const passos = Math.abs(arr) > 0.12 ? Math.sign(-arr) * Math.max(1, Math.round(Math.abs(arr))) : 0;
+    setIdx((x) => x + passos);
+    setArr(0);
+    setArrastando(false);
+    ini.current = null;
+    setTimeout(() => { moveu.current = false; }, 0);
+  };
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const diff = alvo - posRef.current;
+      if (Math.abs(diff) < 0.002) { posRef.current = alvo; setPos(alvo); return; }
+      posRef.current += diff * (arrastando ? 0.5 : 0.13);
+      setPos(posRef.current);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [alvo, arrastando]);
+  if (n === 0) return null;
+  return (
+    <div className="roleta-escala select-none">
+      <div
+        className="relative mx-auto outline-none"
+        tabIndex={0}
+        role="group"
+        aria-label="Roleta das funções do culto. Deslize para os lados para girar."
+        style={{ height: cardH + 28, maxWidth: 820, overflow: "hidden", perspective: 1200, touchAction: "pan-y", cursor: arrastando ? "grabbing" : "grab" }}
+        onPointerDown={aoPressionar}
+        onPointerMove={aoMover}
+        onPointerUp={aoSoltar}
+        onPointerCancel={aoSoltar}
+        onKeyDown={(e) => { if (e.key === "ArrowRight") setIdx((x) => x + 1); if (e.key === "ArrowLeft") setIdx((x) => x - 1); }}
+      >
+        <div className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
+          {itens.map((it, i) => {
+            const cor = corTarjaPosto(it.posto);
+            const ehFrente = i === frente;
+            let d = i - pos;
+            d = n > 1 ? ((((d + n / 2) % n) + n) % n) - n / 2 : 0;
+            const ad = Math.abs(d);
+            const borda = n > 1 ? Math.max(0, Math.min(1, (n / 2 - ad) / 0.5)) : 1;
+            const opac = Math.max(0, 1 - ad * 0.2) * borda;
+            const confirmados = it.escalados.filter((e) => e.status === "disponivel");
+            const fotoConf = confirmados.map((e) => fotoDoObreiro(e.obreiroNome, colaboradores)).find(Boolean);
+            const nomeConf = fotoConf ? confirmados.find((e) => fotoDoObreiro(e.obreiroNome, colaboradores) === fotoConf) : null;
+            return (
+              <div
+                key={it.posto}
+                className="absolute top-0 left-0 rounded-2xl overflow-hidden flex flex-col"
+                style={{ width: cardW, height: cardH, left: "50%", top: 12, marginLeft: -cardW / 2, transform: `translateX(${d * cardW * 0.82}px) translateZ(${-ad * 130}px) rotateY(${-d * 28}deg)`, opacity: opac, zIndex: 100 - Math.round(ad * 10), pointerEvents: opac < 0.05 ? "none" : "auto", filter: ehFrente ? "none" : "brightness(.88)", background: "#fffdf8", border: `3px solid ${cor}`, boxShadow: ehFrente ? `0 14px 34px #0006, 0 0 0 2px ${C.goldBright}` : "0 8px 20px #0005" }}
+                onClick={() => { if (!moveu.current && !ehFrente) irPara(i); }}
+                data-posto={it.posto}
+              >
+                <div className="relative shrink-0" style={{ height: Math.round(cardW * 0.72) }}>
+                  {fotoConf ? (
+                    <div className="absolute inset-0 flex items-center justify-center" style={{ background: `linear-gradient(145deg, ${cor}, #1b1230)` }}>
+                      <div className="foto-pulsa rounded-full overflow-hidden" style={{ width: Math.round(cardW * 0.58), height: Math.round(cardW * 0.58), border: "4px solid #fff" }} title={nomeConf ? nomeConf.obreiroNome : ""}>
+                        <FotoKv src={fotoConf} alt={nomeConf ? nomeConf.obreiroNome : it.posto} className="w-full h-full object-cover" ph="Foto" />
+                      </div>
+                    </div>
+                  ) : <FuncaoImagem posto={it.posto} />}
+                  {confirmados.length > 0 && <span className="absolute top-1.5 right-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: "#2E7D4F", color: "#fff" }}>✔ confirmado</span>}
+                  <p className="absolute left-0 right-0 bottom-0 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-center" style={{ background: cor + "ee", color: "#fff" }}>{it.posto}</p>
+                </div>
+                <div className="flex-1 min-h-0 overflow-y-auto px-2 py-1.5 space-y-1">
+                  {it.escalados.map((e) => {
+                    const sub = substitutoDe(e);
+                    const aguardando = e.status !== "disponivel" && e.status !== "indisponivel";
+                    const bloq = bloqueadoGeral || e.travado || !!sub;
+                    return (
+                      <button
+                        key={e.id}
+                        type="button"
+                        disabled={!ehFrente}
+                        onClick={(ev) => { ev.stopPropagation(); if (!moveu.current && ehFrente) onNome(e); }}
+                        className={`w-full text-left rounded-lg px-2 py-1.5 text-[13px] font-semibold leading-tight flex items-center gap-1.5 ${aguardando && !bloq ? "nome-pisca" : ""}`}
+                        style={{ background: e.status === "disponivel" ? "#2E7D4F18" : e.status === "indisponivel" ? "#C1272D14" : "#E9C76533", color: C.ink, border: `1px solid ${e.status === "disponivel" ? "#2E7D4F" : e.status === "indisponivel" ? C.liveRed : C.gold}` }}
+                      >
+                        <span aria-hidden="true">{e.status === "disponivel" ? "✔" : e.status === "indisponivel" ? "✖" : "👆"}</span>
+                        <span className="min-w-0 flex-1">
+                          <span style={sub ? { textDecoration: "line-through", textDecorationColor: C.liveRed } : undefined}>{e.obreiroNome}</span>
+                          {sub && <span className="block text-[11px] font-bold" style={{ color: C.liveRed }}>Substituído por: {sub}</span>}
+                          {aguardando && !bloq && <span className="block text-[10px] font-normal" style={{ color: C.stone }}>toque para confirmar</span>}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="flex items-center justify-center gap-3 mt-1">
+        <button type="button" onClick={() => setIdx((x) => x - 1)} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: C.violet, color: "#fff" }} aria-label="Função anterior"><ChevronLeft size={18} /></button>
+        <div className="flex items-center gap-1.5">
+          {itens.map((it, i) => (
+            <button key={it.posto} type="button" onClick={() => irPara(i)} aria-label={it.posto} title={it.posto} className="rounded-full" style={{ width: i === frente ? 18 : 8, height: 8, background: i === frente ? C.gold : C.line, transition: "all .3s" }} />
+          ))}
+        </div>
+        <button type="button" onClick={() => setIdx((x) => x + 1)} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: C.violet, color: "#fff" }} aria-label="Próxima função"><ChevronRight size={18} /></button>
+      </div>
+      <p className="text-center text-[11px] mt-1" style={{ color: C.stone }}>Deslize para os lados (ou use as setas) para girar a roleta · toque no seu nome piscando para confirmar.</p>
+    </div>
+  );
+}
+
+/* Jesus caminhando para longe (de costas): arquivos gerados a partir dos prompts em /escala/afastando-N.mp4|jpg; sem eles, cena animada. */
+function CenaAfastando() {
+  return (
+    <svg viewBox="0 0 320 200" className="w-full rounded-xl" role="img" aria-label="Jesus caminha, de costas, em direção à luz, deixando a escolha com você" style={{ border: "2px solid #E9C76599" }}>
+      <defs>
+        <linearGradient id="afCeu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a1b66" /><stop offset=".55" stopColor="#C04FD8" /><stop offset="1" stopColor="#F2A33A" /></linearGradient>
+        <radialGradient id="afSol" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#FFF3C4" /><stop offset="1" stopColor="#FFF3C4" stopOpacity="0" /></radialGradient>
+        <filter id="afTrem" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="turbulence" baseFrequency="0.012 0.05" numOctaves="1" seed="3" result="t"><animate attributeName="baseFrequency" dur="3s" values="0.012 0.05;0.02 0.08;0.012 0.05" repeatCount="indefinite" /></feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="t" scale="3" />
+        </filter>
+      </defs>
+      <rect width="320" height="200" fill="url(#afCeu)" />
+      <circle cx="160" cy="96" r="70" fill="url(#afSol)"><animate attributeName="r" values="62;80;62" dur="4s" repeatCount="indefinite" /></circle>
+      <path d="M0 200 L0 150 Q160 104 320 150 L320 200Z" fill="#1b1230" />
+      <path d="M112 200 Q148 152 157 112 L163 112 Q172 152 208 200Z" fill="#3b2a6b" />
+      {[[40, 60], [90, 30], [250, 50], [280, 90], [200, 24], [60, 110]].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="1.6" fill="#FFF3C4"><animate attributeName="opacity" values="0;1;0" dur={`${2 + i * 0.5}s`} repeatCount="indefinite" /></circle>
+      ))}
+      <g filter="url(#afTrem)">
+        <g className="afasta-figura">
+          <circle cx="160" cy="128" r="17" fill="url(#afSol)" opacity=".7" />
+          <path d="M146 185 L150 142 Q160 133 170 142 L174 185 Z" fill="#F8F4E8" />
+          <path d="M146 185 L150 142 Q155 150 156 185Z" fill="#00000014" />
+          <ellipse cx="160" cy="141" rx="13" ry="5.5" fill="#EFE8D6" />
+          <path d="M152 129 Q152 119 160 119 Q168 119 168 129 L169 140 Q160 144 151 140Z" fill="#6b4a2c" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+const MIDIAS_AFASTANDO = [
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => ({ t: "img", src: `/escala/afastando-${k}.jpg` })),
+  { t: "video", src: "/escala/afastando-video-1.mp4" },
+];
+// Cenas de "Jesus caminhando para longe, de costas": sorteia a ordem e alterna sozinha a cada poucos segundos.
+function MidiaAfastando() {
+  const fila = useMemo(() => [...MIDIAS_AFASTANDO].sort(() => Math.random() - 0.5), []);
+  const [pos, setPos] = useState(0);
+  const [falhas, setFalhas] = useState([]);
+  const validas = fila.filter((m) => !falhas.includes(m.src));
+  useEffect(() => {
+    if (validas.length < 2) return undefined;
+    const t = setTimeout(() => setPos((p) => p + 1), 7000);
+    return () => clearTimeout(t);
+  }, [pos, validas.length]);
+  if (validas.length === 0) return <CenaAfastando />;
+  const m = validas[pos % validas.length];
+  const falhou = () => setFalhas((f) => (f.includes(m.src) ? f : [...f, m.src]));
+  const estilo = { border: "2px solid #E9C76599", maxHeight: 300, objectFit: "cover", animation: "tremula 2.4s ease-in-out infinite" };
+  return m.t === "video"
+    ? <video key={m.src} src={m.src} autoPlay muted loop playsInline onError={falhou} className="w-full rounded-xl" style={estilo} />
+    : <img key={m.src} src={m.src} alt="Jesus caminhando, de costas, em direção à luz" onError={falhou} className="w-full rounded-xl" style={estilo} />;
+}
+
+function ResultadoEscala({ res, onFechar, onMudei }) {
+  const [gr] = useState(() => sorteia(MSG_GRATIDAO));
+  const [sv] = useState(() => sorteia(MSG_SERVICO));
+  const [am] = useState(() => sorteia(MSG_AMOR));
+  const [vo] = useState(() => sorteia(MSG_VOLUNTARIO));
+  const [lv] = useState(() => sorteia(MSG_LIVRO));
+  const [au] = useState(() => sorteia(MSG_AUTORIDADE));
+  const [festa, setFesta] = useState(1);
+  const frases = ["Jesus ama você!", "Doe seu tempo para a obra de Jesus!", "O Senhor ainda tem um lugar para você.", "A porta continua aberta."];
+  const [fi, setFi] = useState(0);
+  useEffect(() => {
+    if (!res || res.tipo !== "nao") return undefined;
+    const t = setInterval(() => setFi((x) => (x + 1) % frases.length), 3800);
+    return () => clearInterval(t);
+  }, [res]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!res) return null;
+  const primeiro = String(res.nome || "").replace(/^(Ir\.?|Pr\.?|Pra\.?|Diácono|Diaconisa)\s+/i, "").split(" ")[0];
+  if (res.tipo === "ok") {
+    return (
+      <>
+        <FestaBaloes rodada={festa} onFim={() => setFesta(0)} texto="Amém! Obrigado!" />
+        <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center p-3" style={{ background: "#00000066" }} onClick={onFechar}>
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl p-5 text-center resultado-sobe" style={{ background: "linear-gradient(160deg,#14583A,#0B3B26)", border: "2px solid #E9C765" }} onClick={(e) => e.stopPropagation()}>
+            <p className="text-4xl" aria-hidden="true">🎉🙌</p>
+            <p className="font-script text-4xl mt-1" style={{ color: "#FFF3C4" }}>Obrigado, {primeiro}!</p>
+            <p className="text-sm text-white mt-1">Sua disponibilidade para <b>{res.posto}</b> foi confirmada. Que alegria servir ao Senhor ao seu lado!</p>
+            <div className="mt-3 space-y-2">
+              <VersiculoCartao item={gr} cor="#E9C765" />
+              <VersiculoCartao item={sv} cor="#9FE3B9" />
+            </div>
+            <p className="text-xs mt-3" style={{ color: "#ffffffcc" }}>Ao ser escalado(a), você recebe autoridade ministerial para servir durante todo o culto. Vá com o coração cheio de fé!</p>
+            <button onClick={onFechar} className="mt-4 w-full py-2.5 rounded-lg font-bold" style={{ background: "linear-gradient(135deg,#E9C765,#B8902B)", color: "#2a1b66" }}>Amém! 🙏</button>
+          </div>
+        </div>
+      </>
+    );
+  }
+  return (
+    <div className="fixed inset-0 z-[85] overflow-y-auto" style={{ background: "rgba(12,7,34,.94)" }}>
+      <div className="max-w-md mx-auto p-5 text-center resultado-sobe">
+        <p key={fi} className="font-script text-4xl sm:text-5xl min-h-[3.2rem]" style={{ color: "#FFF3C4", animation: "festaTexto 3.8s ease-in-out both" }}>{frases[fi]}</p>
+        <p className="text-sm mt-1" style={{ color: "#ffffffcc" }}>{primeiro}, o Senhor respeita a sua resposta e continua amando você.</p>
+        <div className="mt-3"><MidiaAfastando /></div>
+        <div className="mt-4 space-y-2.5 text-left">
+          <div className="rounded-xl px-3 py-2.5" style={{ background: "#ffffff12", border: "1px solid #E9C76566" }}>
+            <p className="text-[11px] font-mono font-bold uppercase" style={{ color: "#E9C765" }}>Autoridade no culto</p>
+            <p className="text-sm text-white leading-snug mt-0.5">A partir do momento em que o obreiro é escalado, lhe é concedida autoridade para servir durante o culto. Quem aceita a escala caminha nessa autoridade.</p>
+            <div className="mt-2"><VersiculoCartao item={au} fundo="#ffffff0d" /></div>
+          </div>
+          <div className="rounded-xl px-3 py-2.5" style={{ background: "#ffffff12", border: "1px solid #E9C76566" }}>
+            <p className="text-[11px] font-mono font-bold uppercase" style={{ color: "#E9C765" }}>Livro das anotações</p>
+            <p className="text-sm text-white leading-snug mt-0.5">Cada “não vou poder” também fica anotado no livro das anotações do Senhor — assim como cada “sim” dado de coração.</p>
+            <div className="mt-2"><VersiculoCartao item={lv} fundo="#ffffff0d" /></div>
+          </div>
+          <div className="rounded-xl px-3 py-2.5" style={{ background: "#ffffff12", border: "1px solid #E9C76566" }}>
+            <p className="text-[11px] font-mono font-bold uppercase" style={{ color: "#E9C765" }}>Só o que é de coração</p>
+            <p className="text-sm text-white leading-snug mt-0.5">Jesus não força ninguém: Ele só recebe o serviço que é voluntário, de coração alegre. Por isso a porta continua aberta, e Ele espera por você.</p>
+            <div className="mt-2 space-y-2"><VersiculoCartao item={vo} fundo="#ffffff0d" /><VersiculoCartao item={am} fundo="#ffffff0d" /></div>
+          </div>
+        </div>
+        <div className="mt-4 flex gap-2">
+          <button onClick={onMudei} className="flex-1 py-2.5 rounded-lg font-bold text-sm" style={{ background: "linear-gradient(135deg,#E9C765,#B8902B)", color: "#2a1b66" }}>Mudei de ideia — quero servir</button>
+          <button onClick={onFechar} className="flex-1 py-2.5 rounded-lg text-sm" style={{ background: "#ffffff22", color: "#fff" }}>Fechar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Roleta + confirmação com o código pessoal + festa / mensagens. Usada na página do link do WhatsApp e na Escala do site.
+function RoletaConfirmador({ escala, dataStr, onMarcar, colaboradores, fechado }) {
+  const safe = { ...DEFAULT_ESCALA_OBREIROS, ...(escala || {}), escalasPorDia: (escala && escala.escalasPorDia) || {} };
+  const dia = safe.escalasPorDia[dataStr] || { escalados: [] };
+  const escalados = dia.escalados || [];
+  const postos = [
+    ...ORDEM_POSTOS_TABELA.filter((p) => safe.postos.includes(p)),
+    ...safe.postos.filter((p) => !ORDEM_POSTOS_TABELA.includes(p)),
+  ].filter((p) => escalados.some((e) => e.posto === p));
+  const itens = postos.map((posto) => ({ posto, escalados: escalados.filter((e) => e.posto === posto) }));
+  const [pedido, setPedido] = useState(null);
+  const [pin, setPin] = useState("");
+  const [erroPin, setErroPin] = useState("");
+  const [tentativas, setTentativas] = useState(0);
+  const [bloqueadoAte, setBloqueadoAte] = useState(0);
+  const [ocupado, setOcupado] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [resultado, setResultado] = useState(null);
+  const temPin = (nome) => !!(safe.pinsObreiros && safe.pinsObreiros[nome]);
+  const abrir = (e) => {
+    if (fechado || e.travado || substitutoDe(e)) { setMsg("Esta escala já está conferida ou travada pela liderança. Para mudar algo, fale com a liderança."); return; }
+    setPedido(e); setPin(""); setErroPin(""); setMsg("");
+  };
+  const confirmar = async (status) => {
+    if (!pedido || ocupado) return;
+    const e = pedido;
+    if (Date.now() < bloqueadoAte) { setErroPin("Muitas tentativas. Aguarde um minuto e tente de novo."); return; }
+    if (temPin(e.obreiroNome)) {
+      const h = await hashPinObreiro(e.obreiroNome, pin);
+      if (h !== safe.pinsObreiros[e.obreiroNome]) {
+        const n = tentativas + 1;
+        setTentativas(n);
+        if (n >= 5) { setBloqueadoAte(Date.now() + 60000); setTentativas(0); setErroPin("Código errado 5 vezes. Aguarde um minuto."); }
+        else setErroPin(`Código incorreto (${n}/5). Confira com a liderança.`);
+        return;
+      }
+    }
+    setOcupado(true);
+    try {
+      await onMarcar(e.id, status);
+      setPedido(null); setTentativas(0);
+      setResultado({ tipo: status === "disponivel" ? "ok" : "nao", nome: e.obreiroNome, posto: e.posto, e });
+    } catch (err) {
+      setErroPin("Não consegui registrar agora. Tente de novo em instantes.");
+    }
+    setOcupado(false);
+  };
+  if (itens.length === 0) return null;
+  return (
+    <div>
+      {msg && <p className="text-sm text-center font-semibold mb-2" style={{ color: C.liveRed }}>{msg}</p>}
+      <RoletaEscala itens={itens} colaboradores={colaboradores} onNome={abrir} bloqueadoGeral={fechado} />
+      {pedido && (
+        <div className="fixed inset-0 z-[75] flex items-center justify-center p-4" style={{ background: "#000000aa" }} onClick={() => setPedido(null)}>
+          <div className="w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-2xl p-5 text-center" style={{ background: "#fff" }} onClick={(ev) => ev.stopPropagation()}>
+            <p className="font-display font-semibold text-lg">{pedido.obreiroNome}</p>
+            <p className="text-xs mt-0.5" style={{ color: C.stone }}>{pedido.posto} · {fmtDate(dataStr)}</p>
+            <ResumoMesObreiro escala={safe} nome={pedido.obreiroNome} dataStr={dataStr} ignorarId={pedido.id} />
+            {temPin(pedido.obreiroNome) ? (
+              <>
+                <p className="text-sm mt-3" style={{ color: C.ink }}>Digite o seu <b>código de 4 dígitos</b> e escolha:</p>
+                <input
+                  autoFocus
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={pin}
+                  onChange={(ev) => { setPin(ev.target.value.replace(/\D/g, "").slice(0, 4)); setErroPin(""); }}
+                  className="mt-2 w-full text-center text-2xl tracking-[0.5em] font-mono rounded-lg border px-3 py-2"
+                  style={{ borderColor: erroPin ? C.liveRed : C.line }}
+                  placeholder="••••"
+                />
+              </>
+            ) : (
+              <p className="text-sm mt-3" style={{ color: C.ink }}>Você é <b>{pedido.obreiroNome}</b>? Escolha:<span className="block text-[11px] mt-1" style={{ color: C.stone }}>(esta pessoa ainda não tem código — peça à administração)</span></p>
+            )}
+            {erroPin && <p className="text-xs mt-2 font-semibold" style={{ color: C.liveRed }}>{erroPin}</p>}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button onClick={() => confirmar("disponivel")} disabled={ocupado || (temPin(pedido.obreiroNome) && pin.length !== 4)} className="py-3 rounded-lg font-bold text-sm disabled:opacity-50" style={{ background: "#2E7D4F", color: "#fff" }}>✔ Disponível</button>
+              <button onClick={() => confirmar("indisponivel")} disabled={ocupado || (temPin(pedido.obreiroNome) && pin.length !== 4)} className="py-3 rounded-lg font-bold text-sm disabled:opacity-50" style={{ background: C.liveRed, color: "#fff" }}>✖ Não vou poder</button>
+            </div>
+            <button onClick={() => setPedido(null)} className="mt-3 text-xs underline" style={{ color: C.stone }}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      <ResultadoEscala
+        res={resultado}
+        onFechar={() => setResultado(null)}
+        onMudei={() => { const e = resultado && resultado.e; setResultado(null); if (e) { setPedido(e); setPin(""); setErroPin(""); } }}
+      />
+    </div>
+  );
+}
+
+// Faixa da Home: quem já confirmou presença no próximo culto, com a foto pulsando.
+function ConfirmadosPulsando({ escala, colaboradores }) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const dias = Object.keys((escala && escala.escalasPorDia) || {}).filter((d) => d >= hoje).sort();
+  const dia = dias.find((d) => ((escala.escalasPorDia[d].escalados) || []).some((e) => e.status === "disponivel"));
+  if (!dia) return null;
+  const conf = (escala.escalasPorDia[dia].escalados || []).filter((e) => e.status === "disponivel");
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-3">
+      <div className="rounded-xl border px-3 py-2" style={{ borderColor: "#2E7D4F66", background: "#2E7D4F0F" }}>
+        <p className="text-[11px] font-mono uppercase font-bold" style={{ color: "#2E7D4F" }}>✔ Já confirmaram presença — {diaSemanaFromData(dia)}, {fmtDate(dia)}</p>
+        <div className="mt-2 flex flex-wrap gap-3">
+          {conf.map((e) => {
+            const foto = fotoDoObreiro(e.obreiroNome, colaboradores);
+            return (
+              <div key={e.id} className="flex flex-col items-center w-[64px]">
+                <div className="foto-pulsa rounded-full overflow-hidden flex items-center justify-center" style={{ width: 48, height: 48, background: corTarjaPosto(e.posto), border: "2px solid #fff" }}>
+                  {foto ? <FotoKv src={foto} alt={e.obreiroNome} className="w-full h-full object-cover" ph="" /> : <span className="text-white font-bold text-sm">{String(e.obreiroNome).replace(/^(Ir\.?|Pr\.?|Pra\.?|Diácono|Diaconisa)\s+/i, "").slice(0, 1)}</span>}
+                </div>
+                <span className="text-[9px] leading-tight text-center mt-1 font-semibold" style={{ color: C.ink }}>{String(e.obreiroNome).replace(/^(Ir\.?|Pr\.?|Pra\.?|Diácono|Diaconisa)\s+/i, "").split(" ")[0]}</span>
+                <span className="text-[8px] leading-tight text-center" style={{ color: C.stone }}>{e.posto}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* RELATÓRIO MENSAL DOS SERVIÇOS DOS OBREIROS — data, função, hora,  */
+/* aceitou / negou etc. Enviado por WhatsApp a cada obreiro.         */
+/* Já nasce com todos os serviços que estão registrados na escala.   */
+/* ================================================================ */
+function linhasRelatorioMes(escala, mes) {
+  const por = {};
+  const add = (nome, row) => { (por[nome] = por[nome] || []).push(row); };
+  Object.keys((escala && escala.escalasPorDia) || {}).sort().forEach((d) => {
+    if (d.slice(0, 7) !== mes) return;
+    const dia = escala.escalasPorDia[d];
+    const dSem = diaSemanaFromData(d);
+    const h = horarioDoDia(dSem, escala.horarios);
+    ((dia && dia.escalados) || []).forEach((e) => {
+      const base = { data: d, dSem, posto: e.posto, horarioCulto: h ? `${h.inicio}–${h.fim}` : "", horaResposta: fmtHM(e.horarioConfirmacao) };
+      add(e.obreiroNome, { ...base, resposta: e.status === "disponivel" ? "aceitou" : e.status === "indisponivel" ? "negou" : "aguardando", substituto: substitutoDe(e), obs: [e.motivoMudanca, e.textoObs].filter(Boolean).join(" · ") });
+      const sub = substitutoDe(e);
+      if (sub) add(sub, { ...base, resposta: "substituiu", horaResposta: "", quem: e.obreiroNome, substituto: "", obs: "" });
+    });
+  });
+  return por;
+}
+const ROTULO_RESP = { aceitou: "✔ Aceitou", negou: "✖ Negou", aguardando: "⏳ Sem resposta", substituiu: "🔄 Substituiu" };
+function resumoLinhas(rows) {
+  const c = { aceitou: 0, negou: 0, aguardando: 0, substituiu: 0 };
+  rows.forEach((r) => { c[r.resposta] += 1; });
+  return c;
+}
+function textoRelatorioObreiro(nome, rows, mes) {
+  const [ano, mm] = mes.split("-");
+  const mesNome = `${MESES_PT_LONGO[(parseInt(mm, 10) || 1) - 1] || mm} de ${ano}`;
+  const c = resumoLinhas(rows);
+  const dd = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const linhas = rows.map((r) => `• ${dd(r.data)} (${r.dSem.slice(0, 3).toLowerCase()}) — ${r.posto}${r.horarioCulto ? ` — culto ${r.horarioCulto}` : ""} — ${ROTULO_RESP[r.resposta]}${r.horaResposta ? ` (respondeu às ${r.horaResposta})` : ""}${r.quem ? ` — no lugar de ${r.quem}` : ""}${r.substituto ? ` — substituído(a) por ${r.substituto}` : ""}`);
+  return [
+    `Paz do Senhor, ${nome}! 🙏`,
+    `Seu relatório de serviços — ${mesNome}`,
+    "Ministério Avivar do Espírito",
+    "",
+    ...(linhas.length ? linhas : ["Nenhum serviço registrado neste mês."]),
+    "",
+    `Resumo: ✔ ${c.aceitou} aceito(s) · ✖ ${c.negou} negado(s) · ⏳ ${c.aguardando} sem resposta${c.substituiu ? ` · 🔄 ${c.substituiu} substituição(ões)` : ""}`,
+    "",
+    "Obrigado por servir à Casa do Senhor. “Tudo o que fizerem, façam de coração, como para o Senhor” (Colossenses 3:23).",
+  ].join("\n");
+}
+function gerarPdfRelatorioMensal(escala, mes) {
+  const por = linhasRelatorioMes(escala, mes);
+  const [ano, mm] = mes.split("-");
+  const mesNome = `${MESES_PT_LONGO[(parseInt(mm, 10) || 1) - 1] || mm} de ${ano}`;
+  const nomes = Object.keys(por).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const blocos = nomes.map((n) => {
+    const rows = por[n];
+    const c = resumoLinhas(rows);
+    return `<h3>${escHtml(n)} <span class="r">✔ ${c.aceitou} · ✖ ${c.negou} · ⏳ ${c.aguardando}${c.substituiu ? ` · 🔄 ${c.substituiu}` : ""}</span></h3>
+      <table><thead><tr><th>Data</th><th>Dia</th><th>Função</th><th>Horário do culto</th><th>Situação</th><th>Respondeu às</th><th>Observações</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${escHtml(fmtDate(r.data))}</td><td>${escHtml(r.dSem)}</td><td>${escHtml(r.posto)}</td><td>${escHtml(r.horarioCulto)}</td><td>${escHtml(ROTULO_RESP[r.resposta])}${r.quem ? ` (no lugar de ${escHtml(r.quem)})` : ""}${r.substituto ? ` (substituído por ${escHtml(r.substituto)})` : ""}</td><td>${escHtml(r.horaResposta)}</td><td>${escHtml(r.obs)}</td></tr>`).join("")}</tbody></table>`;
+  }).join("");
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Relatório mensal de serviços — ${escHtml(mesNome)}</title><style>
+    @page { size: A4; margin: 14mm; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: Georgia, 'Times New Roman', serif; color: #1F1B2E; margin: 0; }
+    h1 { font-size: 20px; margin: 0; padding-bottom: 6px; border-bottom: 3px solid #5B2394; }
+    h3 { font-size: 14px; margin: 16px 0 4px; } .r { font-size: 11px; font-weight: normal; color: #555; margin-left: 8px; }
+    table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #bbb; padding: 5px 7px; font-size: 11.5px; text-align: left; vertical-align: top; } th { background: #F1E7D3; }
+    .sub0 { font-size: 12px; margin: 6px 0 4px; }
+  </style></head><body><h1>Relatório mensal de serviços dos obreiros — ${escHtml(mesNome)}</h1>
+  <p class="sub0">Ministério Avivar do Espírito · gerado em ${escHtml(new Date().toLocaleString("pt-BR"))}</p>${blocos || "<p>Nenhum serviço registrado neste mês.</p>"}</body></html>`;
+  imprimirHtml(html);
+}
+
+function RelatorioMensalEscala({ escala, save }) {
+  const safe = { ...DEFAULT_ESCALA_OBREIROS, ...(escala || {}), escalasPorDia: (escala && escala.escalasPorDia) || {}, telefonesObreiros: (escala && escala.telefonesObreiros) || {} };
+  const hoje = new Date();
+  const mesDe = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+  const mesAtual = mesDe(hoje);
+  const mesAnterior = mesDe(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1));
+  const mesesComDados = [...new Set([...Object.keys(safe.escalasPorDia).filter((d) => (safe.escalasPorDia[d].escalados || []).length).map((d) => d.slice(0, 7)), mesAtual, mesAnterior])].sort().reverse();
+  const temDados = (m) => Object.keys(safe.escalasPorDia).some((d) => d.startsWith(m) && (safe.escalasPorDia[d].escalados || []).length);
+  const [mes, setMes] = useState(() => (hoje.getDate() <= 10 && temDados(mesAnterior) ? mesAnterior : mesesComDados.find((m) => m <= mesAtual && temDados(m)) || mesAtual));
+  const [aberto, setAberto] = useState(null);
+  const por = linhasRelatorioMes(safe, mes);
+  const nomes = Object.keys(por).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const enviados = (safe.relatoriosEnviados && safe.relatoriosEnviados[mes]) || {};
+  const pendentes = nomes.filter((n) => !enviados[n]);
+  // Lembrete: nos 10 primeiros dias do mês, o relatório do mês anterior precisa ser gerado e enviado.
+  const lembrete = hoje.getDate() <= 10 && Object.keys(safe.escalasPorDia).some((d) => d.startsWith(mesAnterior))
+    && Object.keys(linhasRelatorioMes(safe, mesAnterior)).some((n) => !((safe.relatoriosEnviados || {})[mesAnterior] || {})[n]);
+  const marcar = (nome, feito) => {
+    const ra = { ...(safe.relatoriosEnviados || {}) };
+    const m = { ...(ra[mes] || {}) };
+    if (feito) m[nome] = new Date().toISOString(); else delete m[nome];
+    ra[mes] = m;
+    save({ ...safe, relatoriosEnviados: ra });
+  };
+  const enviar = (nome) => {
+    const tel = safe.telefonesObreiros[nome];
+    const texto = textoRelatorioObreiro(nome, por[nome], mes);
+    window.open(tel ? waLink(tel, texto) : `https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
+    marcar(nome, true);
+  };
+  const [ano, mm] = mes.split("-");
+  const mesNome = `${MESES_PT_LONGO[(parseInt(mm, 10) || 1) - 1] || mm} de ${ano}`;
+  return (
+    <details open={lembrete} className="mt-4 rounded-xl border-2 p-3" style={{ borderColor: lembrete ? C.liveRed : C.gold, background: lembrete ? "#FDF1EF" : C.cream }} data-relatorio-mensal>
+      <summary className="cursor-pointer text-sm font-display font-semibold" style={{ color: lembrete ? "#8A2218" : C.violet }}>
+        {lembrete ? "🔔 Lembrete: gere e envie o relatório mensal de serviços dos obreiros" : "Relatório mensal de serviços dos obreiros"}
+      </summary>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <Field label="Mês">
+          <select className={inputCls} style={{ borderColor: C.line }} value={mes} onChange={(e) => setMes(e.target.value)}>
+            {mesesComDados.map((m) => <option key={m} value={m}>{`${MESES_PT_LONGO[(parseInt(m.slice(5), 10) || 1) - 1]} de ${m.slice(0, 4)}`}</option>)}
+          </select>
+        </Field>
+        <Btn variant="ghost" onClick={() => gerarPdfRelatorioMensal(safe, mes)}><FileText size={14} /> PDF do mês (todos)</Btn>
+        {pendentes.length > 0 && <Btn onClick={() => enviar(pendentes[0])}><Send size={14} /> Enviar o próximo ({pendentes[0]})</Btn>}
+        <span className="text-xs" style={{ color: C.stone }}>{nomes.length} obreiro(s) em {mesNome} · {nomes.length - pendentes.length} já enviado(s) · o WhatsApp abre com o texto pronto.</span>
+      </div>
+      {nomes.length === 0 ? <p className="text-sm mt-3" style={{ color: C.stone }}>Nenhum serviço registrado em {mesNome}.</p> : (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-xs border-collapse">
+            <thead><tr style={{ background: C.parchmentDeep }}>{["Obreiro", "✔ Aceitou", "✖ Negou", "⏳ Sem resposta", "🔄 Substituiu", ""].map((h) => <th key={h} className="text-left px-2 py-1.5 border" style={{ borderColor: C.line }}>{h}</th>)}</tr></thead>
+            <tbody>
+              {nomes.map((n) => {
+                const c = resumoLinhas(por[n]);
+                const ab = aberto === n;
+                return (
+                  <React.Fragment key={n}>
+                    <tr>
+                      <td className="px-2 py-1.5 border font-semibold" style={{ borderColor: C.line }}><button onClick={() => setAberto(ab ? null : n)} className="underline text-left">{n}</button>{enviados[n] && <span className="ml-1 text-[10px]" style={{ color: "#2E7D4F" }}>(enviado)</span>}</td>
+                      <td className="px-2 py-1.5 border" style={{ borderColor: C.line }}>{c.aceitou}</td>
+                      <td className="px-2 py-1.5 border" style={{ borderColor: C.line }}>{c.negou}</td>
+                      <td className="px-2 py-1.5 border" style={{ borderColor: C.line }}>{c.aguardando}</td>
+                      <td className="px-2 py-1.5 border" style={{ borderColor: C.line }}>{c.substituiu}</td>
+                      <td className="px-2 py-1.5 border whitespace-nowrap" style={{ borderColor: C.line }}>
+                        <button onClick={() => enviar(n)} className="font-semibold underline mr-2" style={{ color: "#1B8A55" }}>enviar no WhatsApp</button>
+                        {enviados[n] && <button onClick={() => marcar(n, false)} className="underline" style={{ color: C.stone }}>desmarcar</button>}
+                        {!safe.telefonesObreiros[n] && <span className="ml-1 text-[10px]" style={{ color: C.stone }}>(sem número: você escolhe o contato)</span>}
+                      </td>
+                    </tr>
+                    {ab && (
+                      <tr><td colSpan={6} className="px-2 py-2 border" style={{ borderColor: C.line, background: "#fff" }}>
+                        <table className="w-full text-[11px] border-collapse">
+                          <thead><tr>{["Data", "Dia", "Função", "Horário do culto", "Situação", "Respondeu às", "Observações"].map((h) => <th key={h} className="text-left px-1.5 py-1 border" style={{ borderColor: C.line, background: C.parchment }}>{h}</th>)}</tr></thead>
+                          <tbody>{por[n].map((r, i) => (
+                            <tr key={i}><td className="px-1.5 py-1 border" style={{ borderColor: C.line }}>{fmtDate(r.data)}</td><td className="px-1.5 py-1 border" style={{ borderColor: C.line }}>{r.dSem}</td><td className="px-1.5 py-1 border" style={{ borderColor: C.line }}>{r.posto}</td><td className="px-1.5 py-1 border" style={{ borderColor: C.line }}>{r.horarioCulto}</td><td className="px-1.5 py-1 border" style={{ borderColor: C.line }}>{ROTULO_RESP[r.resposta]}{r.quem ? ` (no lugar de ${r.quem})` : ""}{r.substituto ? ` (substituído por ${r.substituto})` : ""}</td><td className="px-1.5 py-1 border" style={{ borderColor: C.line }}>{r.horaResposta}</td><td className="px-1.5 py-1 border" style={{ borderColor: C.line }}>{r.obs}</td></tr>
+                          ))}</tbody>
+                        </table>
+                        <pre className="mt-2 text-[11px] whitespace-pre-wrap p-2 rounded-md" style={{ background: C.parchment }}>{textoRelatorioObreiro(n, por[n], mes)}</pre>
+                      </td></tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </details>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* Carrossel LENTO genérico (eventos, galeria): troca devagar, pausa */
+/* ao tocar/passar o mouse, aceita arrastar e tem setas e pontinhos. */
+/* ---------------------------------------------------------------- */
+function CarrosselLento({ itens, renderItem, intervalo = 7000, desktop = 1, gap = 12, className = "" }) {
+  const [larg, setLarg] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1024));
+  useEffect(() => {
+    const f = () => setLarg(window.innerWidth);
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, []);
+  const vis = Math.max(1, larg < 640 ? 1 : larg < 1024 ? Math.min(2, desktop) : desktop);
+  const n = itens.length;
+  const max = Math.max(0, n - vis);
+  const [i, setI] = useState(0);
+  const pausa = useRef(false);
+  const x0 = useRef(null);
+  useEffect(() => {
+    if (n <= vis) return undefined;
+    const t = setInterval(() => { if (!pausa.current && !document.hidden) setI((x) => (x >= max ? 0 : x + 1)); }, intervalo);
+    return () => clearInterval(t);
+  }, [n, vis, max, intervalo]);
+  const idx = Math.min(i, max);
+  const ir = (d) => setI((x) => { const v = Math.min(x, max) + d; return v < 0 ? max : v > max ? 0 : v; });
+  if (n === 0) return null;
+  return (
+    <div
+      className={`relative ${className}`}
+      onMouseEnter={() => { pausa.current = true; }}
+      onMouseLeave={() => { pausa.current = false; }}
+      onTouchStart={(e) => { pausa.current = true; x0.current = e.touches[0].clientX; }}
+      onTouchEnd={(e) => {
+        pausa.current = false;
+        if (x0.current != null) { const dx = e.changedTouches[0].clientX - x0.current; if (Math.abs(dx) > 40) ir(dx < 0 ? 1 : -1); }
+        x0.current = null;
+      }}
+    >
+      <div className="overflow-hidden">
+        <div className="flex" style={{ transform: `translateX(-${idx * (100 / vis)}%)`, transition: "transform 1.8s cubic-bezier(.45,.05,.25,1)" }}>
+          {itens.map((it, k) => (
+            <div key={it.id != null ? it.id : k} className="shrink-0" style={{ width: `${100 / vis}%`, padding: `0 ${gap / 2}px`, boxSizing: "border-box" }}>{renderItem(it, k)}</div>
+          ))}
+        </div>
+      </div>
+      {n > vis && (
+        <>
+          <button type="button" onClick={() => ir(-1)} aria-label="Anterior" className="absolute left-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "#000000aa", color: "#fff" }}><ChevronLeft size={16} /></button>
+          <button type="button" onClick={() => ir(1)} aria-label="Próximo" className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "#000000aa", color: "#fff" }}><ChevronRight size={16} /></button>
+          <div className="flex items-center justify-center gap-1.5 mt-2">
+            {Array.from({ length: max + 1 }, (_, k) => (
+              <button key={k} type="button" onClick={() => setI(k)} aria-label={`Ir para ${k + 1}`} className="rounded-full" style={{ width: k === idx ? 16 : 7, height: 7, background: k === idx ? C.gold : C.line, transition: "all .4s" }} />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Eventos cadastrados rodando como carrossel no começo da Home (somem sozinhos depois da data).
+function EventosHomeCarrossel({ eventos, setPage }) {
+  const hoje = new Date(); hoje.setDate(hoje.getDate() - 1);
+  const limite = hoje.toISOString().slice(0, 10);
+  const lista = [...(eventos || [])].filter((e) => e && e.titulo && (!e.data || String(e.data) >= limite)).sort((a, b) => String(a.data || "9999").localeCompare(String(b.data || "9999")));
+  if (lista.length === 0) return null;
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-3" data-eventos-home>
+      <p className="text-[11px] font-mono uppercase font-bold mb-1.5" style={{ color: C.violet }}><Calendar size={11} className="inline mr-1" />Próximos eventos</p>
+      <CarrosselLento
+        itens={lista}
+        intervalo={7500}
+        desktop={lista.length >= 3 ? 2 : 1}
+        renderItem={(e) => (
+          <button type="button" onClick={() => setPage("eventos")} className="relative block w-full rounded-2xl overflow-hidden text-left focus:outline-none focus:ring-2" style={{ height: 190, background: "linear-gradient(135deg,#2a1b66,#5B2394)" }}>
+            {e.imageUrl && <FotoKv src={e.imageUrl} alt={e.titulo} className="absolute inset-0 w-full h-full object-cover" ph="" />}
+            <span className="absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 35%, #000000dd)" }} />
+            <span className="absolute left-0 right-0 bottom-0 p-3 text-white">
+              <span className="block font-display font-bold text-lg leading-tight" style={{ textShadow: "0 2px 8px #000" }}>{e.titulo}</span>
+              <span className="block text-xs font-mono mt-0.5" style={{ color: "#FFF3C4" }}>{e.data ? fmtDate(e.data) : ""}{e.hora ? ` · ${e.hora}` : ""}{e.local ? ` · ${e.local}` : ""}</span>
+            </span>
+          </button>
+        )}
+      />
+    </div>
+  );
+}
+
+// Livros dos Códigos Avivar (os cadastrados e atualizados) — carrossel lento no lugar da antiga Loja.
+function livrosCodigosAvivar(loja, biblioteca) {
+  const vistos = new Set();
+  const out = [];
+  const add = (titulo, capa) => {
+    const k = semAcento(titulo || "").replace(/[^a-z0-9]/g, "");
+    if (!titulo || !capa || vistos.has(k)) return;
+    vistos.add(k);
+    out.push({ id: k, titulo, capa });
+  };
+  (loja || []).filter((i) => i && i.categoria === "Códigos Avivar").forEach((i) => add(i.titulo || i.nome, i.imageUrl));
+  (biblioteca || []).filter((b) => b && b.linkLoja).forEach((b) => add(b.titulo, b.capaUrl));
+  return out;
+}
+function LivrosCodigosCarrossel({ loja, biblioteca, onAbrir }) {
+  const base = livrosCodigosAvivar(loja, biblioteca);
+  if (base.length === 0) return null;
+  let lista = base;
+  while (lista.length < 8) lista = [...lista, ...base];
+  const faixa = [...lista, ...lista];
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-8" data-livros-codigos>
+      <div className="flex items-end justify-between gap-3 mb-2">
+        <div>
+          <p className="text-[11px] font-mono uppercase font-bold" style={{ color: C.violet }}><Library size={11} className="inline mr-1" />Biblioteca dos Códigos Avivar</p>
+          <p className="font-display font-semibold text-lg leading-tight" style={{ color: C.ink }}>Livros dos Códigos Avivar</p>
+        </div>
+        <button type="button" onClick={onAbrir} className="text-xs font-semibold underline" style={{ color: C.violet }}>Entrar na biblioteca →</button>
+      </div>
+      <button type="button" onClick={onAbrir} aria-label="Abrir a biblioteca dos Códigos Avivar" className="block w-full text-left overflow-hidden rounded-2xl livros-janela focus:outline-none focus:ring-2" style={{ background: "linear-gradient(160deg,#1b1230,#2a1b66)", border: `2px solid ${C.gold}`, padding: "14px 0" }}>
+        <div className="livros-marquee flex gap-4 w-max" style={{ animationDuration: `${Math.max(40, lista.length * 10)}s` }}>
+          {faixa.map((l, k) => (
+            <div key={k} className="shrink-0 rounded-md overflow-hidden" style={{ width: 118, height: 168, boxShadow: "0 6px 14px #0008", border: "1px solid #E9C76566" }} title={l.titulo}>
+              <FotoKv src={l.capa} alt={l.titulo} className="w-full h-full object-cover" ph={l.titulo} />
+            </div>
+          ))}
+        </div>
+      </button>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- */
+/* Batismo — sessão especial com as fotos dos batismos                */
+/* ---------------------------------------------------------------- */
+const BATISMO_FOTOS = Array.from({ length: 16 }, (_, i) => `/batismo/batismo-${String(i + 1).padStart(2, "0")}.jpg`);
+const BATISMO_VERSICULOS = [{ ref: "Mt 28:19", tema: "Fazei discípulos e batizai-os em nome do Pai, do Filho e do Espírito Santo." }, { ref: "Rm 6:4", tema: "Sepultados com Cristo no batismo, para andarmos em novidade de vida." }, { ref: "At 2:38", tema: "Arrependei-vos e sede batizados em nome de Jesus." }];
+function Batismo() {
+  const [ampliada, setAmpliada] = useState(null);
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10" data-pagina-batismo>
+      <Eyebrow><Droplets size={12} className="inline mr-1" />Sepultados com Cristo, ressuscitados para uma vida nova</Eyebrow>
+      <SectionTitle>Batismo nas Águas</SectionTitle>
+      <p className="text-sm max-w-2xl" style={{ color: C.ink }}>
+        O batismo é o testemunho público de quem aceitou a Jesus como Senhor e Salvador. Aqui estão os momentos que o Senhor nos concedeu viver nas águas, com alegria, fé e muita gratidão.
+      </p>
+      <div className="grid sm:grid-cols-3 gap-2 mt-4">
+        {BATISMO_VERSICULOS.map((v) => <VersiculoCartao key={v.ref} item={v} cor={C.violet} fundo="#fff" texto={C.ink} />)}
+      </div>
+      <div className="mt-6 rounded-2xl p-3" style={{ background: "linear-gradient(160deg,#0d4a63,#1b6f8f 55%,#2a1b66)", border: `2px solid ${C.gold}` }}>
+        <CarrosselLento
+          itens={BATISMO_FOTOS.map((f, i) => ({ id: i, f }))}
+          intervalo={6500}
+          desktop={1}
+          renderItem={(it) => (
+            <button type="button" onClick={() => setAmpliada(it.f)} className="block w-full rounded-xl overflow-hidden focus:outline-none focus:ring-2" style={{ background: "#000" }} aria-label="Ampliar a foto">
+              <img src={it.f} alt={`Batismo — foto ${it.id + 1}`} className="w-full block mx-auto" style={{ maxHeight: 520, objectFit: "contain" }} loading="lazy" />
+            </button>
+          )}
+        />
+      </div>
+      <p className="text-sm font-display font-semibold mt-8 mb-2" style={{ color: C.ink }}>Todas as fotos</p>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        {BATISMO_FOTOS.map((f, i) => (
+          <button key={f} type="button" onClick={() => setAmpliada(f)} className="block aspect-square rounded-lg overflow-hidden focus:outline-none focus:ring-2 batismo-foto" style={{ background: C.parchmentDeep }} aria-label={`Ampliar a foto ${i + 1}`}>
+            <img src={f} alt={`Batismo — foto ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
+          </button>
+        ))}
+      </div>
+      {ampliada && <FotoAmpliadaKv src={ampliada} onClose={() => setAmpliada(null)} />}
+    </div>
+  );
+}
+
 // Página pública com a ESCALA INTEIRA do dia (link único mandado no grupo do WhatsApp): a pessoa
 // acha o próprio nome na tabela e toca em Disponível / Não vou poder. O site não sabe quem está
 // tocando — por isso pede uma confirmação ("Você é Fulano?") antes de gravar.
-function ConfirmarEscalaDia({ escala, dataStr, onMarcar, recarregar, onVoltar }) {
+function ConfirmarEscalaDia({ escala, dataStr, onMarcar, recarregar, onVoltar, colaboradores = [] }) {
   const safe = { ...DEFAULT_ESCALA_OBREIROS, ...(escala || {}), escalasPorDia: (escala && escala.escalasPorDia) || {} };
   const dia = safe.escalasPorDia[dataStr] || null;
   const [ocupado, setOcupado] = useState(null);
@@ -8590,93 +9741,10 @@ function ConfirmarEscalaDia({ escala, dataStr, onMarcar, recarregar, onVoltar })
           {msg && <p className="text-sm text-center font-semibold mt-2" style={{ color: msg.startsWith("Pronto") ? "#2E7D4F" : C.liveRed }}>{msg}</p>}
           {fechado && <p className="text-xs text-center italic mt-2" style={{ color: C.stone }}>Esta escala já foi conferida pela administração. Para mudar algo, fale com a liderança.</p>}
 
-          <div className="mt-3 space-y-3">
-            {postos.map((posto) => (
-              <div key={posto} className="rounded-xl border overflow-hidden" style={{ borderColor: C.line }}>
-                <p className="px-3 py-1.5 text-[11px] font-mono font-bold uppercase" style={{ background: corTarjaPosto(posto), color: "#fff" }}>{posto}</p>
-                <div className="divide-y" style={{ borderColor: C.line }}>
-                  {escalados.filter((e) => e.posto === posto).map((e) => {
-                    const respondeu = e.status === "disponivel" || e.status === "indisponivel";
-                    const bloqueado = fechado || e.travado || !!substitutoDe(e);
-                    return (
-                      <div key={e.id} className="px-3 py-2 flex items-center justify-between gap-2 flex-wrap" style={{ borderColor: C.line }}>
-                        <NomeEscalado e={e} className="text-sm font-medium" style={{ color: C.ink }} />
-                        {bloqueado ? (
-                          <span className="text-xs font-semibold" style={{ color: e.status === "disponivel" ? "#2E7D4F" : e.status === "indisponivel" ? C.liveRed : C.stone }}>
-                            {e.status === "disponivel" ? "✔ Disponível" : e.status === "indisponivel" ? "✖ Indisponível" : "aguardando"}
-                          </span>
-                        ) : (
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              disabled={ocupado === e.id}
-                              onClick={() => pedirConfirmacao(e, "disponivel")}
-                              className="text-xs font-semibold px-3 py-2 rounded-md min-h-[40px] disabled:opacity-50"
-                              style={{ background: e.status === "disponivel" ? "#2E7D4F" : "#2E7D4F18", color: e.status === "disponivel" ? "#fff" : "#2E7D4F", border: "1px solid #2E7D4F" }}
-                            >
-                              {e.status === "disponivel" ? "✔ Disponível" : "Disponível"}
-                            </button>
-                            <button
-                              disabled={ocupado === e.id}
-                              onClick={() => pedirConfirmacao(e, "indisponivel")}
-                              className="text-xs font-semibold px-3 py-2 rounded-md min-h-[40px] disabled:opacity-50"
-                              style={{ background: e.status === "indisponivel" ? C.liveRed : "#C1272D14", color: e.status === "indisponivel" ? "#fff" : C.liveRed, border: `1px solid ${C.liveRed}` }}
-                            >
-                              {e.status === "indisponivel" ? "✖ Indisponível" : "Não vou poder"}
-                            </button>
-                          </div>
-                        )}
-                        {respondeu && !bloqueado && e.horarioConfirmacao && (
-                          <span className="w-full text-[10px]" style={{ color: C.stone }}>respondeu às {new Date(e.horarioConfirmacao).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} — pode tocar de novo para mudar</span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
+          <div className="mt-3"><RoletaConfirmador escala={safe} dataStr={dataStr} onMarcar={onMarcar} colaboradores={colaboradores} fechado={fechado} /></div>
           <button onClick={onVoltar} className="text-xs underline mt-5 block mx-auto" style={{ color: C.stone }}>ver o site completo</button>
         </div>
       </div>
-      {pedido && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "#000000aa" }} onClick={() => setPedido(null)}>
-          <div className="w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-2xl p-5 text-center" style={{ background: "#fff" }} onClick={(ev) => ev.stopPropagation()}>
-            <p className="font-display font-semibold text-lg">{pedido.e.obreiroNome}</p>
-            <p className="text-xs mt-0.5" style={{ color: C.stone }}>{pedido.e.posto} · {pedido.status === "disponivel" ? "Disponível" : "Não vou poder"}</p>
-            <ResumoMesObreiro escala={safe} nome={pedido.e.obreiroNome} dataStr={dataStr} ignorarId={pedido.e.id} />
-            {temPin(pedido.e.obreiroNome) ? (
-              <>
-                <p className="text-sm mt-3" style={{ color: C.ink }}>Digite o seu <b>código de 4 dígitos</b></p>
-                <input
-                  autoFocus
-                  inputMode="numeric"
-                  maxLength={4}
-                  value={pinDigitado}
-                  onChange={(ev) => { setPinDigitado(ev.target.value.replace(/\D/g, "").slice(0, 4)); setErroPin(""); }}
-                  onKeyDown={(ev) => { if (ev.key === "Enter" && pinDigitado.length === 4) confirmarPedido(); }}
-                  className="mt-2 w-full text-center text-2xl tracking-[0.5em] font-mono rounded-lg border px-3 py-2"
-                  style={{ borderColor: erroPin ? C.liveRed : C.line }}
-                  placeholder="••••"
-                />
-              </>
-            ) : (
-              <p className="text-sm mt-3" style={{ color: C.ink }}>Você é <b>{pedido.e.obreiroNome}</b>? <span className="block text-[11px] mt-1" style={{ color: C.stone }}>(esta pessoa ainda não tem código — peça à administração)</span></p>
-            )}
-            {erroPin && <p className="text-xs mt-2 font-semibold" style={{ color: C.liveRed }}>{erroPin}</p>}
-            <div className="mt-4 flex gap-2">
-              <button onClick={() => setPedido(null)} className="flex-1 text-sm py-2.5 rounded-lg" style={{ background: C.parchmentDeep, color: C.ink }}>Cancelar</button>
-              <button
-                onClick={confirmarPedido}
-                disabled={temPin(pedido.e.obreiroNome) && pinDigitado.length !== 4}
-                className="flex-1 text-sm font-semibold py-2.5 rounded-lg disabled:opacity-50"
-                style={{ background: pedido.status === "disponivel" ? "#2E7D4F" : C.liveRed, color: "#fff" }}
-              >
-                Confirmar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -8728,7 +9796,7 @@ function OrganogramaPostos({ postos, escalados, postoAberto, setPostoAberto }) {
   );
 }
 
-function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequestOperator, embutido = false, igrejaId = null }) {
+function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequestOperator, embutido = false, igrejaId = null, colaboradores = [] }) {
   // Código do setor "escala" = poderes completos de admin dentro da Escala.
   const adminMode = adminReal || operatorMode;
   const canManage = adminMode;
@@ -9153,6 +10221,26 @@ function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequ
         )}
       </div>
 
+      {/* Roleta do culto: cada função é uma imagem; o nome de quem foi escalado pisca; toque, confirme com o código e a foto aparece. */}
+      {escalados.length > 0 && (
+        <div className="mt-4 rounded-2xl p-3 sm:p-4" style={{ background: "linear-gradient(160deg,#f6efe0,#efe3f7)", border: `1px solid ${C.gold}` }} data-roleta-culto>
+          <p className="text-[10px] font-mono uppercase mb-1 text-center font-bold" style={{ color: C.violet }}>Roleta do culto · {diaSemana}, {fmtDate(dataCulto)}</p>
+          <RoletaConfirmador
+            escala={safeData}
+            dataStr={dataCulto}
+            colaboradores={colaboradores}
+            fechado={fechado}
+            onMarcar={async (id, status) => {
+              const x = escalados.find((e) => e.id === id);
+              salvarDia({
+                escalados: escalados.map((e) => (e.id === id ? { ...e, status, horarioConfirmacao: nowISO(), ...(status === "disponivel" ? { substituto: "" } : {}) } : e)),
+                log: x ? addLogDia(diaAtual, `${x.obreiroNome} (${x.posto}) respondeu "${status === "disponivel" ? "Disponível" : "Não vou poder"}" pela roleta, com o código pessoal`) : diaAtual.log,
+              });
+            }}
+          />
+        </div>
+      )}
+
       {/* Postos — cards pequenos, de fundo claro; o clique abre, logo abaixo, o quadro
           com os nomes dos obreiros escalados naquele posto (no dia escolhido). */}
       <div className="mt-4">
@@ -9389,6 +10477,8 @@ function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequ
           )}
         </details>
       )}
+
+      {canManage && <RelatorioMensalEscala escala={safeData} save={save} />}
 
       {canManage && (() => {
         const datas = Object.keys(safeData.escalasPorDia).filter((d) => (safeData.escalasPorDia[d].escalados || []).length > 0).sort().reverse();
@@ -10334,7 +11424,7 @@ function AvivarMusic({ repertorio, saveRepertorio, musicos, saveMusicos, albuns,
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
       <Eyebrow><Sparkles size={12} className="inline mr-1" />Grupo de louvor</Eyebrow>
-      <SectionTitle>Louvor Avivar do Espírito</SectionTitle>
+      <SectionTitle>VoxRacy</SectionTitle>
 
       <div className="flex gap-2 mt-6 mb-6">
         {(abas || ["musicos", "albuns", "repertorio"]).map((t) => (
@@ -10753,7 +11843,7 @@ function AmLogin({ t, dados, salvar, onEntrar, tentarCodigoLider, carregarFresco
     setErro("");
     if (modo === "lider") {
       const r = await tentarCodigoLider(ident.trim(), manter);
-      if (r === "semsetor") setErro("Seu código está ativo, mas sem o setor Louvor Avivar do Espírito liberado. Peça ao administrador para incluir \"avivarmusic\" no seu código de operador.");
+      if (r === "semsetor") setErro("Seu código está ativo, mas sem o setor VoxRacy liberado. Peça ao administrador para incluir \"avivarmusic\" no seu código de operador.");
       else if (!r) setErro("Código de liderança inválido. Use o código que o administrador te passou — ou, se você é músico líder, entre em \"Já tenho senha\" com o seu código.");
       return;
     }
@@ -11588,7 +12678,7 @@ function AmGateSessao({ t, tentarCodigoLider, aoEntrar }) {
       if (modo === "lider") {
         const r = await tentarCodigoLider(cod.trim(), true);
         if (r === true) { aoEntrar(); return; }
-        setErro(r === "semsetor" ? "Seu código não libera o Louvor Avivar do Espírito." : "Código de liderança inválido.");
+        setErro(r === "semsetor" ? "Seu código não libera o VoxRacy." : "Código de liderança inválido.");
       } else {
         const r = await musicaLogin({ escopo: amDevBase(), ident: cod.trim(), senha, lembrar: true });
         if (r.ok) { aoEntrar(); return; }
@@ -12938,14 +14028,13 @@ function AvivarMusicHomeCard({ onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      aria-label="Abrir Louvor Avivar do Espírito"
-      className="am-card-pulso relative block w-full h-full min-h-[190px] rounded-2xl overflow-hidden text-left focus:outline-none focus:ring-4 focus:ring-yellow-300/70"
+      aria-label="Abrir VoxRacy"
+      className="am-card-pulso relative block w-full h-full min-h-[140px] rounded-2xl overflow-hidden text-left focus:outline-none focus:ring-4 focus:ring-yellow-300/70"
       style={{ background: "linear-gradient(180deg,rgba(42,12,69,.35) 0%,rgba(42,12,69,0) 30%,rgba(42,12,69,0) 70%,rgba(42,12,69,.35) 100%), url(/37-avivar-music-quadro.jpg) center / cover, linear-gradient(160deg,#5B2394 0%,#3A1260 70%)", border: "2px solid #D6B46A" }}
     >
       <style>{`@keyframes amCardPulso { 0%,100% { box-shadow: 0 0 0 0 rgba(214,180,106,.6), 0 4px 18px rgba(53,16,82,.35); filter: brightness(1); } 50% { box-shadow: 0 0 0 11px rgba(214,180,106,0), 0 6px 28px rgba(214,180,106,.5); filter: brightness(1.14); } } .am-card-pulso { animation: amCardPulso 2.4s ease-in-out infinite; transition: transform .2s; } .am-card-pulso:hover { transform: scale(1.015); animation-play-state: paused; box-shadow: 0 0 0 4px rgba(214,180,106,.7), 0 6px 28px rgba(214,180,106,.55); filter: brightness(1.12); } @media (prefers-reduced-motion: reduce) { .am-card-pulso { animation: none; } }`}</style>
       <span className="absolute left-1/2 -translate-x-1/2 bottom-3 inline-flex items-center gap-2 rounded-full pl-1.5 pr-4 py-1.5 max-w-[94%]" style={{ background: "linear-gradient(180deg,#F0443A 0%,#C8201A 100%)", border: "2px solid #FFFFFF", boxShadow: "0 3px 12px rgba(200,32,26,.6)" }}>
-        <img src="/28-avivar-music-icone.png" alt="" width={22} height={22} className="rounded-md" style={{ width: 22, height: 22 }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
-        <span className="font-display font-bold text-[13px] text-white leading-tight text-center">Louvor Avivar do Espírito</span>
+        <VoxRacyMarca altura={22} tom="claro" />
       </span>
     </button>
   );
@@ -12953,7 +14042,7 @@ function AvivarMusicHomeCard({ onOpen }) {
 
 /* ---------- Carrossel gospel (notícias da música gospel, ao vivo do Google Notícias) ---------- */
 const AM_GOSPEL_FALLBACK = [
-  { titulo: "Louvor Avivar do Espírito — louvor que aviva o coração", link: "" },
+  { titulo: "VoxRacy — louvor que aviva o coração", link: "" },
   { titulo: "Cantai ao Senhor um cântico novo — Salmo 96", link: "" },
   { titulo: "Tudo quanto respira louve ao Senhor — Salmo 150", link: "" },
 ];
@@ -13886,7 +14975,7 @@ function amLetraSlides(texto, max = 4) {
   });
   return slides;
 }
-// Cada item da lista do culto começa com uma CAPA (número, nome e "Louvor Avivar do Espírito"); depois vêm os grupos de estrofes.
+// Cada item da lista do culto começa com uma CAPA (número, nome e "VoxRacy"); depois vêm os grupos de estrofes.
 const amSemLetra = [{ texto: "(sem letra cadastrada)", rotulo: "" }];
 const amItemHino = (h) => {
   const ls = amLetraSlides(h.letra);
@@ -16220,7 +17309,7 @@ function AmProjetorTela({ t, dados, hinos, lider, musico, userKey, irPara }) {
           <AmBotao t={t} onClick={() => setProj({ inicio: 0 })} data-testid="abrir-mesa"><Play size={16} /> Abrir mesa de projeção</AmBotao>
           <AmBotao t={t} tom="suave" onClick={() => setCtrl(true)}><Phone size={15} /> Controlar pelo celular</AmBotao>
         </div>
-        <p className="text-[11px] mt-3 leading-snug" style={{ color: t.dim }}>Na mesa: o botão Avançar (ou a seta → / espaço / clique na prévia) passa para o próximo grupo de estrofes; Recuar volta. Cada hino ou louvor abre com uma capa (número, nome e Louvor Avivar do Espírito). Para os telões, use “Abrir tela do projetor” ou o link da mesa em cada computador.</p>
+        <p className="text-[11px] mt-3 leading-snug" style={{ color: t.dim }}>Na mesa: o botão Avançar (ou a seta → / espaço / clique na prévia) passa para o próximo grupo de estrofes; Recuar volta. Cada hino ou louvor abre com uma capa (número, nome e VoxRacy). Para os telões, use “Abrir tela do projetor” ou o link da mesa em cada computador.</p>
       </AmCard>
       <AmCard t={t}>
         <p className="font-display font-bold" style={{ color: t.ink }}>Este aparelho é uma tela do projetor?</p>
@@ -16319,7 +17408,7 @@ function amCultoResumoTexto(c) {
   if ((c.transmissoes || []).length) L.push(`Transmissões: ${c.transmissoes.map((x) => x.destino).join(", ")}`);
   if ((c.fotos || []).length) L.push(`Fotos: ${c.fotos.length}`);
   if (c.obs) L.push("", c.obs);
-  L.push("", "Louvor Avivar do Espírito — Ministério Avivar do Espírito");
+  L.push("", "VoxRacy — Ministério Avivar do Espírito");
   return L.join("\n");
 }
 
@@ -16396,7 +17485,7 @@ function amMontarPdf({ titulo, subtitulo, secoes, rodape }) {
   }
   nova();
   const total = paginas.length;
-  paginas.forEach((p, i) => p.ops.push(`0.84 0.71 0.42 rg ${M} 40 ${LW} 0.8 re f`, texto(rodape || "Louvor Avivar do Espírito — Ministério Avivar do Espírito", M, 28, 8, false, "0.4 0.35 0.45"), texto(`Página ${i + 1} de ${total}`, PW - M - 60, 28, 8, false, "0.4 0.35 0.45")));
+  paginas.forEach((p, i) => p.ops.push(`0.84 0.71 0.42 rg ${M} 40 ${LW} 0.8 re f`, texto(rodape || "VoxRacy — Ministério Avivar do Espírito", M, 28, 8, false, "0.4 0.35 0.45"), texto(`Página ${i + 1} de ${total}`, PW - M - 60, 28, 8, false, "0.4 0.35 0.45")));
   // objetos
   const partes = []; const offs = []; let pos = 0;
   const enc = new TextEncoder();
@@ -17723,7 +18812,7 @@ function AmSomenteLeitura({ t, ativo, children }) {
   );
 }
 
-/* ---------- Instalar o Louvor Avivar no celular (PWA) ---------- */
+/* ---------- Instalar o VoxRacy no celular (PWA) ---------- */
 // O aviso "beforeinstallprompt" é guardado desde a abertura; sem ele (iPhone, WhatsApp/Instagram) mostramos o passo a passo.
 const amInst = { evt: null, instalado: false, modal: false, subs: new Set() };
 const amInstAvisar = () => amInst.subs.forEach((f) => f());
@@ -17762,15 +18851,15 @@ function AmInstalarModal() {
     dentroApp ? "Você abriu por dentro de outro app (WhatsApp, Instagram, Facebook…). Toque nos três pontinhos ou no ícone de compartilhar e escolha “Abrir no Safari”." : "Use o Safari (o navegador azul com bússola do iPhone).",
     "Toque no botão Compartilhar (o quadrado com uma seta para cima), na barra de baixo.",
     "Role a lista e toque em “Adicionar à Tela de Início”.",
-    "Toque em “Adicionar”. O ícone do Louvor Avivar aparece na tela do seu celular.",
+    "Toque em “Adicionar”. O ícone do VoxRacy aparece na tela do seu celular.",
   ] : android ? [
     dentroApp ? "Você abriu por dentro de outro app (WhatsApp, Instagram, Facebook…). Toque nos três pontinhos e escolha “Abrir no Chrome” (ou “Abrir no navegador”)." : "Abra este site no Chrome (ou no navegador do seu celular).",
     "Toque nos três pontinhos ⋮ no canto de cima.",
     "Toque em “Instalar app” (ou “Adicionar à tela inicial”).",
-    "Confirme em “Instalar”. O ícone do Louvor Avivar aparece na tela do seu celular.",
+    "Confirme em “Instalar”. O ícone do VoxRacy aparece na tela do seu celular.",
   ] : [
     "No computador, use o Chrome ou o Edge.",
-    "Clique no ícone de instalar (um monitor com uma seta) no lado direito da barra de endereço, ou no menu ⋮ → “Instalar Louvor Avivar”.",
+    "Clique no ícone de instalar (um monitor com uma seta) no lado direito da barra de endereço, ou no menu ⋮ → “Instalar VoxRacy”.",
     "Confirme em “Instalar”.",
   ];
   return createPortal(
@@ -17779,7 +18868,7 @@ function AmInstalarModal() {
         <div className="flex items-start gap-3">
           <AmLogoImg tam={48} />
           <div className="flex-1 min-w-0">
-            <h3 className="font-display text-xl font-bold leading-tight" style={{ color: "#D6B46A" }}>Instalar o Louvor Avivar</h3>
+            <h3 className="font-display text-xl font-bold leading-tight" style={{ color: "#D6B46A" }}>Instalar o VoxRacy</h3>
             <p className="text-xs mt-1" style={{ color: "#E8D9B0" }}>Fica na tela do celular como um aplicativo, sem precisar de loja.</p>
           </div>
           <button onClick={fecharModal} aria-label="Fechar" className="p-1.5 rounded-full" style={{ color: "#D6B46A" }}><X size={20} /></button>
@@ -18652,7 +19741,7 @@ function AmPainelMusicos({ t, dados, salvar, lider, musico, musicos, irPara }) {
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-display font-bold" style={{ color: t.ink }}>{musico.nome}</p>
-              <p className="text-xs" style={{ color: t.dim }}>{[musico.instrumento, ...(meuCadastro ? amFuncoesDe(meuCadastro) : [])].filter(Boolean).join(" · ") || "Músico do Louvor Avivar do Espírito"}</p>
+              <p className="text-xs" style={{ color: t.dim }}>{[musico.instrumento, ...(meuCadastro ? amFuncoesDe(meuCadastro) : [])].filter(Boolean).join(" · ") || "Músico do VoxRacy"}</p>
               {proxEscala ? (
                 <p className="text-xs mt-1.5" style={{ color: t.ink }}>Próxima escala: <b>{proxEscala.titulo || proxEscala.tipo}</b> · {amDataHora(proxEscala)} · <span style={{ color: AM_COR[meuStatus] }}>{AM_ROTULO[meuStatus]}</span></p>
               ) : <p className="text-xs mt-1.5" style={{ color: t.dim }}>Você ainda não está em nenhuma escala futura.</p>}
@@ -19034,7 +20123,7 @@ function PaginaAvivarMusic({ repertorio, saveRepertorio, musicos, saveMusicos, a
           <div className="flex items-center gap-2.5 min-w-0">
             <AmLogoImg tam={38} />
             <div className="leading-tight min-w-0">
-              <p className="font-display text-[13px] sm:text-base font-bold text-white leading-tight">Louvor Avivar do Espírito</p>
+              <p className="font-display text-[13px] sm:text-base font-bold text-white leading-tight">VoxRacy</p>
               <p className="text-[10px] sm:text-[11px] truncate" style={{ color: "#E8D9B0" }}>{ctx.sub}</p>
             </div>
           </div>
@@ -19053,7 +20142,7 @@ function PaginaAvivarMusic({ repertorio, saveRepertorio, musicos, saveMusicos, a
       <AmGospelCarrossel />
 
       <div className="flex relative" style={{ zIndex: 10 }}>
-        <aside className="hidden lg:flex flex-col gap-1 w-64 shrink-0 p-4 sticky top-16 self-start h-[calc(100vh-4rem)] overflow-y-auto" style={{ background: t.card, borderRight: `1px solid ${t.line}` }} aria-label="Menu do Louvor Avivar do Espírito">
+        <aside className="hidden lg:flex flex-col gap-1 w-64 shrink-0 p-4 sticky top-16 self-start h-[calc(100vh-4rem)] overflow-y-auto" style={{ background: t.card, borderRight: `1px solid ${t.line}` }} aria-label="Menu do VoxRacy">
           {principais.map((it) => <BotaoMenu key={it.k} it={it} />)}
           <p className="text-[10px] font-mono uppercase tracking-wider mt-4 mb-1 px-3" style={{ color: t.dim }}>Mais</p>
           {extras.map((it) => <BotaoMenu key={it.k} it={it} />)}
@@ -19233,12 +20322,18 @@ export default function App() {
     if (key === "aovivo") { setPaginaAvivarNewsTVOpen(true); return; }
     if (key === "avivarmusic") { setPaginaAvivarMusicOpen(true); return; }
     if (key === "oracoes") { setPaginaOracaoOpen(true); return; }
+    if (key === "loja") key = "biblioteca"; // a Loja Avivar foi retirada: leva à Biblioteca dos Códigos Avivar
+    setJaNavegou(true);
     setPage(key);
     requestAnimationFrame(() => {
-      const el = document.getElementById(key);
+      const el = key === "celulas" ? document.getElementById("celulas") : null;
       if (el) el.scrollIntoView({ behavior: "smooth" });
+      else window.scrollTo({ top: 0, behavior: "auto" });
     });
   };
+  // Qual "página" está aberta: só ela fica na tela (as demais ficam escondidas, sem rolagem comprida).
+  const paginaVisivel = (k) => page === k || (k === "home" && page === "celulas");
+  const pgCls = (k) => "scroll-mt-24 " + (paginaVisivel(k) ? (jaNavegou ? "pagina-flip" : "") : "pg-off");
   // Ação do botão "Voltar" de cada seção — desempilha a seção atual do topo do
   // histórico e volta pra que estava logo antes dela (ou pro início, se não houver).
   const voltar = () => {
@@ -19288,13 +20383,19 @@ export default function App() {
   // qualquer lugar do site, se pode abrir uma reportagem "exclusiva" direto ou se deve
   // mandar a pessoa pra tela de login de Códigos Avivar.
   const [adminMode, setAdminMode] = useState(false);
+  // Acesso administrativo OCULTO: só aparece para quem já entrou, ou depois de 5 toques rápidos na logo (ou o endereço terminado em #acesso).
+  const [acessoVisivel, setAcessoVisivel] = useState(() => {
+    try { return window.location.hash === "#acesso" || window.localStorage.getItem("avivar:acessoVisivel") === "1"; } catch (e) { return false; }
+  });
+  const revelarAcesso = () => { setAcessoVisivel(true); setOperatorGateOpen(true); };
+  const [jaNavegou, setJaNavegou] = useState(false);
   const [gateOpen, setGateOpen] = useState(false);
   // operatorAuth guarda quem autenticou (nome + setores liberados). podeSetor() decide,
   // setor a setor, se admin ou o operador logado pode mexer naquela área — permite dar
   // código de acesso restrito a só um setor (ex: só Oração nos Lares, só Avivar Music).
   const [operatorAuth, setOperatorAuth] = useState(null);
   // "caixa" (finanças) nunca vem em "todos": precisa estar marcado explicitamente no código do operador.
-  const podeSetor = (setor) => adminMode || (!!operatorAuth && ((setor !== "caixa" && setor !== "disciplina" && operatorAuth.setores.includes("todos")) || operatorAuth.setores.includes(setor)));
+  const podeSetor = (setor) => adminMode || (!!operatorAuth && ((setor !== "caixa" && setor !== "disciplina" && setor !== "certificados" && operatorAuth.setores.includes("todos")) || operatorAuth.setores.includes(setor)));
   const [operatorGateOpen, setOperatorGateOpen] = useState(false);
   // Oração nos Lares abre como página própria (não rola mais a Home); ?oracao=... também.
   const [paginaOracaoOpen, setPaginaOracaoOpen] = useState(() => !!new URLSearchParams(window.location.search).get("oracao"));
@@ -19313,6 +20414,7 @@ export default function App() {
     setCaixaExtra({ ...CAIXA_EXTRA_VAZIO, ...(await loadKey("avivar:caixaextra", CAIXA_EXTRA_VAZIO)) });
     setBens(await loadKey("avivar:bens", []));
     setDisciplina(discNormalizar(await loadKey("avivar:disciplina", DISC_VAZIO)));
+    { const cv = await loadKey("avivar:certificadosv2", []); setCertificadosV2(Array.isArray(cv) ? cv : []); }
     setMembros(await loadKey("avivar:membros", []));
     setPedidosOracao(await loadKey("avivar:pedidosOracao", []));
     setPedidosFisicos(await loadKey("avivar:pedidosfisicos", []));
@@ -19378,6 +20480,7 @@ export default function App() {
   const [paginaHistoriaOpen, setPaginaHistoriaOpen] = useState(false);
   const [seeds, setSeeds] = useState({});
   const [certificados, setCertificados] = useState([]);
+  const [certificadosV2, setCertificadosV2] = useState([]); // certificados PRIVADOS (cofre)
 
   const sideCarouselPhotos = useMemo(() => {
     const photos = [];
@@ -19411,7 +20514,7 @@ export default function App() {
       if (n.imageUrl) photos.push({ url: n.imageUrl, label: n.titulo || "Avivar News", target: "aovivo" });
     });
     (albuns || []).forEach((a) => {
-      if (a.capaUrl) photos.push({ url: a.capaUrl, label: a.titulo || "Louvor Avivar do Espírito", target: "avivarmusic" });
+      if (a.capaUrl) photos.push({ url: a.capaUrl, label: a.titulo || "VoxRacy", target: "avivarmusic" });
     });
     (biblioteca || []).forEach((b) => {
       if (b.capaUrl) photos.push({ url: b.capaUrl, label: b.titulo || "Biblioteca Avivar", target: "biblioteca" });
@@ -19490,8 +20593,14 @@ export default function App() {
     if (adminMode || operatorAuth || !s0 || (s0.papel !== "admin" && s0.papel !== "operador")) return;
     privateLogout();
     setOperatorCodes([]); setVisitantes([]); setCaixa([]); setCaixaExtra(CAIXA_EXTRA_VAZIO);
-    setBens([]); setMembros([]); setPedidosOracao([]); setPedidosFisicos([]);
+    setBens([]); setMembros([]); setPedidosOracao([]); setPedidosFisicos([]); setCertificadosV2([]);
   }, [adminMode, operatorAuth]);
+
+  // Página restrita aberta sem permissão (saiu do acesso, link antigo...): volta ao início.
+  useEffect(() => {
+    const restrita = { caixa: podeSetor("caixa"), membros: podeSetor("membros"), operadores: adminMode, bens: adminMode, disciplina: adminMode || podeSetor("disciplina") };
+    if (Object.prototype.hasOwnProperty.call(restrita, page) && !restrita[page]) setPage("home");
+  }); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Link direto de Oração nos Lares (?oracao=...): depois de carregar, rola até a seção.
   // (agora abre a página própria — o estado inicial de paginaOracaoOpen já cuida disso)
@@ -20731,6 +21840,15 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
       saveKey("avivar:galeria", galeriaW);
       todo.galeriaComunidadeFotosNovas1 = true;
     }
+    // O app de louvor passou a se chamar VoxRacy: a logo antiga do Louvor Avivar sai da galeria (uma vez só).
+    if (!seeds.logoLouvorRemovida1) {
+      if (galeriaW.some((g) => (g.fotos || []).includes(LOUVOR_LOGO))) {
+        galeriaW = galeriaW.map((g) => ((g.fotos || []).includes(LOUVOR_LOGO) ? { ...g, fotos: g.fotos.filter((f) => f !== LOUVOR_LOGO) } : g));
+        setGaleria(galeriaW);
+        saveKey("avivar:galeria", galeriaW);
+      }
+      todo.logoLouvorRemovida1 = true;
+    }
     // Avivar Kids — nova seção abaixo de Colaboradores, a pedido do Marcos. As
     // fotos de Ir. Ismael, Ir. João e Ir. Gabriel entram aqui, e a foto da
     // Princesa Sofia (antes em Colaboradores) é movida pra cá também.
@@ -20893,15 +22011,7 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
     let certAtual = Array.isArray(certificados) ? certificados : [];
     if (!seeds.certificadosFotos1) {
       let certificadosW = certAtual;
-      const certSeeds = [
-        { seedId: "cert-batismo-antonio-renato", tipo: "Batismo", nome: "Antonio Renato Lima dos Santos", data: "2026-11-07", genero: "M", imagem: "/116-certificado-batismo-antonio-renato.jpg", exibirImagem: true },
-        { seedId: "cert-batismo-brena", tipo: "Batismo", nome: "Brena Keze Lima de Moura", data: "2026-11-07", genero: "F", imagem: "/116-certificado-batismo-brena.jpg", exibirImagem: true },
-        { seedId: "cert-batismo-francisco-kauan", tipo: "Batismo", nome: "Francisco Kauan dos Santos Noronha", data: "2026-11-07", genero: "M", imagem: "/116-certificado-batismo-francisco-kauan.jpg", exibirImagem: true },
-        { seedId: "cert-batismo-lucia", tipo: "Batismo", nome: "Lúcia de Fátima Martins Lima", data: "2026-11-07", genero: "F", imagem: "/116-certificado-batismo-lucia.jpg", exibirImagem: true },
-        { seedId: "cert-pastoral-gilvan", tipo: "Consagração pastoral", nome: "Pr. Gilvan de Sousa Medeiros", data: "2026-11-07", genero: "M", imagem: "/117-diploma-pastoral-gilvan.jpg", exibirImagem: true },
-        { seedId: "cert-apresentacao-maya", tipo: "Apresentação de criança", nome: "Maya Sophia de Jesus de Alcântara", data: "2026-09-27", genero: "F", imagem: "/118-certificado-apresentacao-maya.jpg", exibirImagem: true },
-        { seedId: "cert-apresentacao-aaron", tipo: "Apresentação de criança", nome: "Aaron Luigi de Oliveira Matos", data: "", genero: "M", imagem: "/119-certificado-apresentacao-aaron.jpg", exibirImagem: true },
-      ];
+      const certSeeds = []; // certificados agora são PRIVADOS (cofre) — nada de certificado público no código
       const faltamCert = certSeeds.filter((c) => !certificadosW.some((x) => x.seedId === c.seedId)).map((c) => ({ id: uid(), ...c, historico: historicoCertificado(c) }));
       if (faltamCert.length > 0) {
         certificadosW = [...certificadosW, ...faltamCert];
@@ -20963,6 +22073,7 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
     igrejas: (v) => { setIgrejas(v); saveKey("avivar:igrejas", v); },
     colaboradores: (v) => { setColaboradores(v); saveKey("avivar:colaboradores", v); },
     certificados: (v) => { setCertificados(v); saveKey("avivar:certificados", v); },
+    certificadosV2: (v) => { setCertificadosV2(v); saveKey("avivar:certificadosv2", v); },
     avivarKids: (v) => { setAvivarKids(v); saveKey("avivar:avivarkids", v); },
     lideranca: (v) => { setLideranca(v); saveKey("avivar:lideranca", v); },
     visitantesDoDia: (v) => { setVisitantesDoDia(v); saveKey("avivar:visitantesdodia", v); },
@@ -21031,6 +22142,7 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
     };
     return (
       <ConfirmarEscalaDia
+        colaboradores={colaboradores}
         escala={escalaAlvoDia}
         dataStr={escalaDiaLink.data}
         onMarcar={marcarFresco}
@@ -21112,7 +22224,7 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
           </div>
         </header>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
-          <SetorAcessoBar setor="oracoes" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={(k) => { setPaginaOracaoOpen(false); limparLinkDireto(); scrollToSection(k); }} />
+          <SetorAcessoBar oculto={!acessoVisivel} setor="oracoes" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={(k) => { setPaginaOracaoOpen(false); limparLinkDireto(); scrollToSection(k); }} />
         </div>
         <OracoesLares abrirId={oracaoLinkId} onFecharLink={limparLinkDireto} items={oracoes} save={persist.oracoes} encontros={oracaoEncontros} saveEncontros={persist.oracaoEncontros} adminMode={adminMode} operatorMode={podeSetor("oracoes")} onRequestOperator={() => setOperatorGateOpen(true)} localDia={oracaoLocalDia} saveLocalDia={persist.oracaoLocalDia} />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
@@ -21227,6 +22339,45 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
           font-display: swap;
         }
         html { scroll-behavior: smooth; }
+        /* ---- Páginas em "flip" + explosão de luz ao abrir ---- */
+        .pg-off { display: none !important; }
+        .pagina-palco { overflow-x: clip; }
+        @keyframes flipAbrir { 0% { transform: perspective(1500px) rotateY(-92deg) scale(.94); opacity: 0; filter: brightness(1.9); } 35% { opacity: 1; } 100% { transform: none; opacity: 1; filter: none; } }
+        .pagina-flip { animation: flipAbrir .95s cubic-bezier(.2,.75,.25,1) backwards; transform-origin: 0% 50%; }
+        @keyframes explodePart { 0% { transform: translate(-50%,-50%) scale(.2) rotate(0deg); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--rot)); opacity: 0; } }
+        @keyframes explodeRing { 0% { transform: translate(-50%,-50%) scale(.1); opacity: .95; } 100% { transform: translate(-50%,-50%) scale(8); opacity: 0; } }
+        @keyframes explodeFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .pagina-flip { animation: none; } }
+        @keyframes nomePisca { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(233,199,101,.9); background: #FFE08A; } 50% { opacity: .35; box-shadow: 0 0 0 7px rgba(233,199,101,0); background: #FFF3C4; } }
+        .nome-pisca { animation: nomePisca 1s ease-in-out infinite; }
+        @keyframes fotoPulsa { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(46,125,79,.7); } 50% { transform: scale(1.06); box-shadow: 0 0 0 12px rgba(46,125,79,0); } }
+        .foto-pulsa { animation: fotoPulsa 1.6s ease-in-out infinite; }
+        @keyframes tremula { 0%, 100% { transform: translateX(0) skewX(0deg); filter: brightness(1); } 25% { transform: translateX(-1.5px) skewX(.4deg); filter: brightness(1.06); } 75% { transform: translateX(1.5px) skewX(-.4deg); filter: brightness(.96); } }
+        @keyframes afastaCena { 0% { transform: translateY(0) scale(1); opacity: 1; } 88% { transform: translateY(-64px) scale(.27); opacity: 1; } 100% { transform: translateY(-68px) scale(.25); opacity: 0; } }
+        .afasta-figura { transform-box: fill-box; transform-origin: 50% 100%; animation: afastaCena 9s ease-in-out infinite; }
+        @keyframes resultadoSobe { 0% { opacity: 0; transform: translateY(40px) scale(.96); } 100% { opacity: 1; transform: none; } }
+        .resultado-sobe { animation: resultadoSobe .6s cubic-bezier(.2,.8,.2,1) both; }
+        @keyframes livrosRolando { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        .livros-marquee { animation: livrosRolando 80s linear infinite; padding-left: 16px; }
+        .livros-janela:hover .livros-marquee { animation-play-state: paused; }
+        .batismo-foto img { transition: transform .6s ease; } .batismo-foto:hover img { transform: scale(1.06); }
+        @media (prefers-reduced-motion: reduce) { .nome-pisca { animation: none; background: #FFE08A; } .foto-pulsa, .afasta-figura, .livros-marquee, .resultado-sobe { animation: none; } }
+        /* ---- Certificados com vida ---- */
+        @keyframes certFlutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @keyframes certBrilho { 0% { transform: translateX(-160%) skewX(-18deg); } 55%, 100% { transform: translateX(380%) skewX(-18deg); } }
+        @keyframes certFaisca { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(90deg); } }
+        @keyframes certSelo { 0%, 100% { transform: scale(1) rotate(-5deg); box-shadow: 0 0 0 0 rgba(233,199,101,.75); } 50% { transform: scale(1.1) rotate(5deg); box-shadow: 0 0 0 10px rgba(233,199,101,0); } }
+        @keyframes certEntra { 0% { opacity: 0; transform: perspective(900px) rotateX(35deg) translateY(40px) scale(.9); } 100% { opacity: 1; transform: none; } }
+        @keyframes portaPulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(233,199,101,.55); } 50% { box-shadow: 0 0 0 16px rgba(233,199,101,0); } }
+        .cert-flutua { animation: certFlutua 5s ease-in-out infinite; }
+        .cert-vivo-entrada { animation: certEntra .9s cubic-bezier(.2,.8,.2,1) backwards; }
+        .cert-porta-pulso { animation: portaPulso 2.2s ease-in-out infinite; }
+        .cert-brilho { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        .cert-brilho::after { content: ""; position: absolute; top: -10%; bottom: -10%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.6), transparent); animation: certBrilho 4.5s ease-in-out infinite; }
+        @keyframes baloeSobe { 0% { transform: translateY(var(--sobe)) scale(1); opacity: 1; } 82% { transform: translateY(0) scale(1); opacity: 1; } 96% { transform: translateY(-6px) scale(1.5); opacity: .5; } 100% { transform: translateY(-8px) scale(1.9); opacity: 0; } }
+        @keyframes baloePop { 0% { transform: translate(0,0) scale(1.2); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+        @keyframes festaTexto { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.08); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.05) translateY(-20px); } }
+        @media (prefers-reduced-motion: reduce) { .cert-flutua, .cert-vivo-entrada, .cert-porta-pulso, .cert-brilho::after { animation: none; } }
         @keyframes navPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.75); } 50% { box-shadow: 0 0 0 5px rgba(255,255,255,0); } }
         .nav-pulse { animation: navPulse 2.4s ease-in-out infinite; }
         .nav-pulse:hover { animation-play-state: paused; }
@@ -21274,36 +22425,44 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
         @media (prefers-reduced-motion: reduce) { .noticias-marquee { animation: none; } }
       `}</style>
 
-      <NavBar page={page} setPage={scrollToSection} adminMode={adminMode} menuExtra={!adminMode && podeSetor("disciplina") ? [DISCIPLINA_MENU] : []} churchName={site.churchName} onAdminClick={() => (adminMode ? setAdminMode(false) : setGateOpen(true))} />
+      <NavBar page={page} setPage={scrollToSection} adminMode={adminMode} menuExtra={!adminMode && podeSetor("disciplina") ? [DISCIPLINA_MENU] : []} churchName={site.churchName}
+        acessoVisivel={acessoVisivel} onRevelar={revelarAcesso} operadorLogado={!!operatorAuth && !adminMode}
+        ocultar={[...(podeSetor("membros") ? [] : ["membros"])]}
+        onAdminClick={() => {
+          if (adminMode) { setAdminMode(false); setOperatorAuth(null); setPage("home"); return; }
+          if (operatorAuth) { setOperatorAuth(null); setPage("home"); return; }
+          setOperatorGateOpen(true);
+        }} />
+      <ExplosaoPagina chave={page} />
       {NOTICIAS_BARRA_ATIVA && <NoticiasCarousel />}
       {SIDE_CAROUSEL_ATIVO && <SideCarousel photos={sideCarouselPhotos} setPage={scrollToSection} />}
 
-      <main className={SIDE_CAROUSEL_ATIVO ? "lg:ml-[200px]" : ""}>
-        <section id="home"><Home site={site} setPage={scrollToSection} visitantes={visitantes} saveSite={persist.site} adminMode={adminMode} aoVivo={aoVivo} transmissoesPassadas={transmissoesPassadas} oracaoEncontros={oracaoEncontros} avivarNews={avivarNews} doacoes={doacoes} saveDoacoes={persist.doacoes} manchete={manchete} saveManchete={persist.manchete} onOpenNews={abrirReportagem} oracaoLocalDia={oracaoLocalDia} escala={escala} onOpenCursos={() => setPaginaCursosOpen(true)} celulas={celulas} onOpenCelula={setPaginaCelulaKey} onOpenHistoria={() => setPaginaHistoriaOpen(true)} visitantesDoDia={visitantesDoDia} saveVisitantesDoDia={persist.visitantesDoDia} podeVisitantesDia={podeSetor("visitantes")} podeRelatorioCelulas={adminMode || (!!celulaAuth && celulaAuth.papel === "coordenador")} onRelatorioCelulas={() => setRelatorioCelulasOpen(true)} musicApp={musicApp} /><PrestacaoPublica area="home" items={caixa} extra={caixaExtra} /></section>
-        <section id="certificados" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><Certificados items={certificados} save={persist.certificados} adminMode={adminMode} /></section>
-        <section id="codigos" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><CodigosAvivar data={codigos} save={persist.codigos} adminMode={adminMode} avivarNews={avivarNews} setPage={scrollToSection} onOpenNews={abrirReportagem} /></section>
-        <section id="loja" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><SetorAcessoBar setor="loja" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><Loja items={loja} save={persist.loja} adminMode={adminMode} operatorMode={podeSetor("loja")} onRequestOperator={() => setOperatorGateOpen(true)} doacoes={doacoes} pedidosFisicos={pedidosFisicos} savePedidosFisicos={persist.pedidosFisicos} /></section>
-        <section id="eventos" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><EventosGaleria eventos={eventos} saveEventos={persist.eventos} galeria={galeria} saveGaleria={persist.galeria} adminMode={adminMode} setManchete={persist.manchete} /></section>
-        <section id="igrejas" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><Igrejas igrejas={igrejas} save={persist.igrejas} adminMode={adminMode} onOpenIgreja={setPaginaIgrejaId} /></section>
-        <section id="colaboradores" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><Colaboradores items={colaboradores} save={persist.colaboradores} adminMode={adminMode} kidsItems={avivarKids} saveKids={persist.avivarKids} lideranca={lideranca} saveLideranca={persist.lideranca} /><PrestacaoPublica area="colaboradores" items={caixa} extra={caixaExtra} /></section>
+      <main className={"pagina-palco " + (SIDE_CAROUSEL_ATIVO ? "lg:ml-[200px]" : "")}>
+        <section id="home" className={paginaVisivel("home") ? (jaNavegou ? "pagina-flip" : "") : "pg-off"}><Home site={site} setPage={scrollToSection} visitantes={visitantes} saveSite={persist.site} adminMode={adminMode} aoVivo={aoVivo} transmissoesPassadas={transmissoesPassadas} oracaoEncontros={oracaoEncontros} avivarNews={avivarNews} doacoes={doacoes} saveDoacoes={persist.doacoes} manchete={manchete} saveManchete={persist.manchete} onOpenNews={abrirReportagem} oracaoLocalDia={oracaoLocalDia} escala={escala} onOpenCursos={() => setPaginaCursosOpen(true)} celulas={celulas} onOpenCelula={setPaginaCelulaKey} onOpenHistoria={() => setPaginaHistoriaOpen(true)} visitantesDoDia={visitantesDoDia} saveVisitantesDoDia={persist.visitantesDoDia} podeVisitantesDia={podeSetor("visitantes")} podeRelatorioCelulas={adminMode || (!!celulaAuth && celulaAuth.papel === "coordenador")} onRelatorioCelulas={() => setRelatorioCelulasOpen(true)} musicApp={musicApp} eventos={eventos} colaboradores={colaboradores} loja={loja} biblioteca={biblioteca} /><PrestacaoPublica area="home" items={caixa} extra={caixaExtra} /></section>
+        <section id="certificados" className={pgCls("certificados")}><VoltarBar onVoltar={voltar} /><Certificados items={certificadosV2} save={persist.certificadosV2} adminMode={adminMode} podeGerir={podeSetor("certificados")} antigos={adminMode ? certificados : []} limparAntigos={() => persist.certificados([])} /></section>
+        <section id="codigos" className={pgCls("codigos")}><VoltarBar onVoltar={voltar} /><CodigosAvivar data={codigos} save={persist.codigos} adminMode={adminMode} avivarNews={avivarNews} setPage={scrollToSection} onOpenNews={abrirReportagem} /></section>
+        <section id="eventos" className={pgCls("eventos")}><VoltarBar onVoltar={voltar} /><EventosGaleria eventos={eventos} saveEventos={persist.eventos} galeria={galeria} saveGaleria={persist.galeria} adminMode={adminMode} setManchete={persist.manchete} /></section>
+        <section id="batismo" className={pgCls("batismo")}><VoltarBar onVoltar={voltar} /><Batismo /></section>
+        <section id="igrejas" className={pgCls("igrejas")}><VoltarBar onVoltar={voltar} /><Igrejas igrejas={igrejas} save={persist.igrejas} adminMode={adminMode} onOpenIgreja={setPaginaIgrejaId} /></section>
+        <section id="colaboradores" className={pgCls("colaboradores")}><VoltarBar onVoltar={voltar} /><Colaboradores items={colaboradores} save={persist.colaboradores} adminMode={adminMode} kidsItems={avivarKids} saveKids={persist.avivarKids} lideranca={lideranca} saveLideranca={persist.lideranca} /><PrestacaoPublica area="colaboradores" items={caixa} extra={caixaExtra} /></section>
         {/* Serviço na Casa de Deus (esquerda) e Cadastro de Visitantes (direita) no mesmo nível —
             independentes entre si, cada um com o seu próprio controle de acesso. */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:grid lg:grid-cols-3 lg:gap-8 items-start">
-          <section id="escala" className="scroll-mt-24 lg:col-span-2 min-w-0"><div className="pt-4"><button onClick={voltar} className="inline-flex items-center gap-1.5 text-sm font-semibold focus:outline-none focus:ring-2 rounded-md" style={{ color: C.violet }}><ArrowLeft size={15} /> Voltar</button></div><SetorAcessoBar embutido setor="escala" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><EscalaObreiros embutido data={escala} save={persist.escala} adminMode={adminMode} operatorMode={podeSetor("escala")} onRequestOperator={() => setOperatorGateOpen(true)} /></section>
-          <section id="visitantes" className="scroll-mt-24 min-w-0"><div className="pt-4 lg:invisible"><button onClick={voltar} className="inline-flex items-center gap-1.5 text-sm font-semibold focus:outline-none focus:ring-2 rounded-md" style={{ color: C.violet }}><ArrowLeft size={15} /> Voltar</button></div><SetorAcessoBar embutido setor="visitantes" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><Visitantes embutido onFinalizarBanner={finalizarBannerVisitantes} bannerNoTopo={bannerNoAr(visitantesDoDia && visitantesDoDia.banner)} onOcultarBanner={() => persist.visitantesDoDia({ ...DEFAULT_VISITANTES_DIA, ...(visitantesDoDia || {}), banner: { ...DEFAULT_BANNER, ...((visitantesDoDia && visitantesDoDia.banner) || {}), ativo: false } })} items={visitantes} save={persist.visitantes} refresh={() => loadKey("avivar:visitantes", []).then(setVisitantes)} adminMode={adminMode} operatorMode={podeSetor("visitantes")} onRequestOperator={() => setOperatorGateOpen(true)} /></section>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:grid lg:grid-cols-3 lg:gap-8 items-start" style={page === "escala" || page === "visitantes" ? undefined : { display: "none" }}>
+          <section id="escala" className={pgCls("escala") + (page === "escala" ? " lg:col-span-3" : " lg:col-span-2") + " min-w-0"}><div className="pt-4"><button onClick={voltar} className="inline-flex items-center gap-1.5 text-sm font-semibold focus:outline-none focus:ring-2 rounded-md" style={{ color: C.violet }}><ArrowLeft size={15} /> Voltar</button></div><SetorAcessoBar oculto={!acessoVisivel} embutido setor="escala" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><EscalaObreiros embutido colaboradores={colaboradores} data={escala} save={persist.escala} adminMode={adminMode} operatorMode={podeSetor("escala")} onRequestOperator={() => setOperatorGateOpen(true)} /></section>
+          <section id="visitantes" className={pgCls("visitantes") + (page === "visitantes" ? " lg:col-span-3" : "") + " min-w-0"}><div className="pt-4"><button onClick={voltar} className="inline-flex items-center gap-1.5 text-sm font-semibold focus:outline-none focus:ring-2 rounded-md" style={{ color: C.violet }}><ArrowLeft size={15} /> Voltar</button></div><SetorAcessoBar oculto={!acessoVisivel} embutido setor="visitantes" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><Visitantes embutido onFinalizarBanner={finalizarBannerVisitantes} bannerNoTopo={bannerNoAr(visitantesDoDia && visitantesDoDia.banner)} onOcultarBanner={() => persist.visitantesDoDia({ ...DEFAULT_VISITANTES_DIA, ...(visitantesDoDia || {}), banner: { ...DEFAULT_BANNER, ...((visitantesDoDia && visitantesDoDia.banner) || {}), ativo: false } })} items={visitantes} save={persist.visitantes} refresh={() => loadKey("avivar:visitantes", []).then(setVisitantes)} adminMode={adminMode} operatorMode={podeSetor("visitantes")} onRequestOperator={() => setOperatorGateOpen(true)} /></section>
         </div>
-        <section id="estudos" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><Estudos items={estudos} save={persist.estudos} adminMode={adminMode} /></section>
-        <section id="biblioteca" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><BibliotecaAvivar items={biblioteca} save={persist.biblioteca} adminMode={adminMode} setPage={scrollToSection} /></section>
+        <section id="estudos" className={pgCls("estudos")}><VoltarBar onVoltar={voltar} /><Estudos items={estudos} save={persist.estudos} adminMode={adminMode} /></section>
+        <section id="biblioteca" className={pgCls("biblioteca")}><VoltarBar onVoltar={voltar} /><BibliotecaAvivar items={biblioteca} save={persist.biblioteca} adminMode={adminMode} setPage={scrollToSection} /></section>
 
-        <section id="pedidooracao" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><PedidoOracao items={pedidosOracao} save={persist.pedidosOracao} adminMode={adminMode} /></section>
-        <section id="membros" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><SetorAcessoBar setor="membros" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><Membros items={membros} save={persist.membros} adminMode={adminMode} operatorMode={podeSetor("membros")} onRequestOperator={() => setOperatorGateOpen(true)} /><PrestacaoPublica area="membros" items={caixa} extra={caixaExtra} /></section>
-        <section id="caixa" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><SetorAcessoBar setor="caixa" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><Caixa items={caixa} save={persist.caixa} extra={caixaExtra} saveExtra={persist.caixaExtra} adminMode={adminMode || podeSetor("caixa")} operador={operatorAuth?.nome || "Administração"} cidadePadrao={doacoes?.cidade || ""} /></section>
+        <section id="pedidooracao" className={pgCls("pedidooracao")}><VoltarBar onVoltar={voltar} /><PedidoOracao items={pedidosOracao} save={persist.pedidosOracao} adminMode={adminMode} /></section>
+        {podeSetor("membros") && (<section id="membros" className={pgCls("membros")}><VoltarBar onVoltar={voltar} /><SetorAcessoBar oculto={!acessoVisivel} setor="membros" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><Membros items={membros} save={persist.membros} adminMode={adminMode} operatorMode={podeSetor("membros")} onRequestOperator={() => setOperatorGateOpen(true)} /><PrestacaoPublica area="membros" items={caixa} extra={caixaExtra} /></section>)}
+        {podeSetor("caixa") && (<section id="caixa" className={pgCls("caixa")}><VoltarBar onVoltar={voltar} /><SetorAcessoBar oculto={!acessoVisivel} setor="caixa" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><Caixa items={caixa} save={persist.caixa} extra={caixaExtra} saveExtra={persist.caixaExtra} adminMode={adminMode || podeSetor("caixa")} operador={operatorAuth?.nome || "Administração"} cidadePadrao={doacoes?.cidade || ""} /></section>)}
         {(adminMode || podeSetor("disciplina")) && (
-          <section id="disciplina" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><SetorAcessoBar setor="disciplina" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><DisciplinaObreiros dados={disciplina} save={persist.disciplina} adminMode={adminMode || podeSetor("disciplina")} operador={operatorAuth?.nome || "Administração"} colaboradores={colaboradores} /></section>
+          <section id="disciplina" className={pgCls("disciplina")}><VoltarBar onVoltar={voltar} /><SetorAcessoBar oculto={!acessoVisivel} setor="disciplina" adminMode={adminMode} operatorAuth={operatorAuth} onEntrar={() => setOperatorGateOpen(true)} onSair={() => setOperatorAuth(null)} irPara={scrollToSection} /><DisciplinaObreiros dados={disciplina} save={persist.disciplina} adminMode={adminMode || podeSetor("disciplina")} operador={operatorAuth?.nome || "Administração"} colaboradores={colaboradores} /></section>
         )}
-        <section id="operadores" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><OperadoresAdmin codes={operatorCodes} save={persist.operatorCodes} adminMode={adminMode} /></section>
-        <section id="bens" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><Bens items={bens} save={persist.bens} adminMode={adminMode} /></section>
-        <section id="contato" className="scroll-mt-24"><VoltarBar onVoltar={voltar} /><Contato items={mensagens} save={persist.mensagens} adminMode={adminMode} /></section>
+        {adminMode && (<section id="operadores" className={pgCls("operadores")}><VoltarBar onVoltar={voltar} /><OperadoresAdmin codes={operatorCodes} save={persist.operatorCodes} adminMode={adminMode} /></section>)}
+        {adminMode && (<section id="bens" className={pgCls("bens")}><VoltarBar onVoltar={voltar} /><Bens items={bens} save={persist.bens} adminMode={adminMode} /></section>)}
+        <section id="contato" className={pgCls("contato")}><VoltarBar onVoltar={voltar} /><Contato items={mensagens} save={persist.mensagens} adminMode={adminMode} /></section>
       </main>
 
       <Footer churchName={site.churchName} />
@@ -21334,12 +22493,19 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
       )}
       {operatorGateOpen && (
         <OperatorGateModal
-          setor={page}
+          setor=""
           operatorCodes={operatorCodes}
           onClose={() => setOperatorGateOpen(false)}
+          onAdmin={() => {
+            setAdminMode(true);
+            setOperatorGateOpen(false);
+            try { window.localStorage.setItem("avivar:acessoVisivel", "1"); } catch (e) { /* sem armazenamento */ }
+            carregarPrivados();
+          }}
           onSuccess={(auth) => {
             setOperatorAuth(auth);
             setOperatorGateOpen(false);
+            try { window.localStorage.setItem("avivar:acessoVisivel", "1"); } catch (e) { /* sem armazenamento */ }
             carregarPrivados();
           }}
         />

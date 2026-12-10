@@ -52,7 +52,7 @@
             // cada unidade (igreja) instala o seu próprio ícone, que reabre direto na unidade certa
             var o = location.origin;
             var m = {
-              id: "/?app=music&u=" + u, name: "Louvor Avivar do Espírito", short_name: "Louvor Avivar",
+              id: "/?app=music&u=" + u, name: "VoxRacy", short_name: "VoxRacy",
               description: "Escalas, repertório e cifras do ministério de louvor.", lang: "pt-BR",
               start_url: "/?app=music&u=" + encodeURIComponent(u), scope: "/", display: "standalone",
               orientation: "portrait-primary", background_color: "#351052", theme_color: "#351052",
@@ -67,7 +67,7 @@
             l.href = "/manifest-music.json";
           }
           document.head.appendChild(l);
-          document.title = "Louvor Avivar do Espírito";
+          document.title = "VoxRacy";
           var tc = document.querySelector('meta[name="theme-color"]');
           if (tc) tc.setAttribute("content", "#351052");
           var ai = document.querySelector('link[rel="apple-touch-icon"]');
