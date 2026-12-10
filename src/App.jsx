@@ -2807,7 +2807,7 @@ function MancheteBar({ manchete, save, adminMode, avivarNews, oracaoLocalDia, se
     ...(escala || {}),
     escalasPorDia: (escala && escala.escalasPorDia) || {},
   };
-  const hojeStr = new Date().toISOString().slice(0, 10);
+  const hojeStr = hojeLocalIso();
   const datasComEscala = Object.keys(safeEscala.escalasPorDia)
     .filter((d) => (safeEscala.escalasPorDia[d].escalados || []).length > 0)
     .sort();
@@ -3991,8 +3991,15 @@ function PaginaEncontro({ tipo, encontro, cor, podeEditarBase, isAdmin, isCoord,
 // Relatório unificado das Células — todas as células (ou uma só) num período, com
 // presenças, situação (encerrada/assinada) e alterações pós-encerramento. Sai em PDF
 // (imprimir / salvar como PDF).
+// Data de HOJE no horário do aparelho (Brasil). toISOString() usa UTC e, depois das 21h em Fortaleza, já "vira" o dia seguinte — a escala do dia sumia à noite.
+function isoLocal(d) {
+  const x = d || new Date();
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+}
+function hojeLocalIso() { return isoLocal(new Date()); }
+
 function RelatorioCelulas({ celulas, coordenador, onClose }) {
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLocalIso();
   const [de, setDe] = useState("");
   const [ate, setAte] = useState(hoje);
   const [filtro, setFiltro] = useState("todas");
@@ -4791,7 +4798,7 @@ function EventosGaleria({ eventos, saveEventos, galeria, saveGaleria, adminMode,
   const [selected, setSelected] = useState(null);
   const [mediaUrl, setMediaUrl] = useState({});
   const [ampliada, setAmpliada] = useState(null);
-  const [envio, setEnvio] = useState({ titulo: "", data: new Date().toISOString().slice(0, 10), destino: "nova", urls: "" });
+  const [envio, setEnvio] = useState({ titulo: "", data: hojeLocalIso(), destino: "nova", urls: "" });
   const [arquivos, setArquivos] = useState([]);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -4831,7 +4838,7 @@ function EventosGaleria({ eventos, saveEventos, galeria, saveGaleria, adminMode,
     if (novas.length === 0) { setEnviando(false); setAviso("Não foi possível enviar as fotos. Tente de novo."); return; }
     if (nova) {
       saveGaleria([...galeria, { id: uid(), titulo: envio.titulo.trim(), data: envio.data, fotos: novas, videos: [] }]);
-      setEnvio({ titulo: "", data: new Date().toISOString().slice(0, 10), destino: "nova", urls: "" });
+      setEnvio({ titulo: "", data: hojeLocalIso(), destino: "nova", urls: "" });
       setArquivos([]);
     } else {
       saveGaleria(galeria.map((g) => (g.id === sessaoId ? { ...g, fotos: [...(g.fotos || []), ...novas] } : g)));
@@ -8616,7 +8623,7 @@ function EscalaUmaColuna({ linhas }) {
 // Quantos dias a pessoa trabalhou / negou no mês do culto, para mostrar antes de ela confirmar.
 function resumoMesObreiro(escala, nome, dataStr, ignorarId) {
   const mes = String(dataStr || "").slice(0, 7);
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLocalIso();
   const trab = {}, neg = {};
   Object.entries((escala && escala.escalasPorDia) || {}).forEach(([d, dia]) => {
     if (d.slice(0, 7) !== mes) return;
@@ -9204,7 +9211,8 @@ function RoletaConfirmador({ escala, dataStr, onMarcar, colaboradores, fechado }
   const postos = [
     ...ORDEM_POSTOS_TABELA.filter((p) => safe.postos.includes(p)),
     ...safe.postos.filter((p) => !ORDEM_POSTOS_TABELA.includes(p)),
-  ].filter((p) => escalados.some((e) => e.posto === p));
+    ...escalados.map((e) => e.posto).filter((p) => p && !safe.postos.includes(p)),
+  ].filter((p, i, a) => a.indexOf(p) === i && escalados.some((e) => e.posto === p));
   const itens = postos.map((posto) => ({ posto, escalados: escalados.filter((e) => e.posto === posto) }));
   const [pedido, setPedido] = useState(null);
   const [pin, setPin] = useState("");
@@ -9291,7 +9299,7 @@ function RoletaConfirmador({ escala, dataStr, onMarcar, colaboradores, fechado }
 
 // Faixa da Home: quem já confirmou presença no próximo culto, com a foto pulsando.
 function ConfirmadosPulsando({ escala, colaboradores }) {
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLocalIso();
   const dias = Object.keys((escala && escala.escalasPorDia) || {}).filter((d) => d >= hoje).sort();
   const dia = dias.find((d) => ((escala.escalasPorDia[d].escalados) || []).some((e) => e.status === "disponivel"));
   if (!dia) return null;
@@ -9541,7 +9549,7 @@ function CarrosselLento({ itens, renderItem, intervalo = 7000, desktop = 1, gap 
 // Eventos cadastrados rodando como carrossel no começo da Home (somem sozinhos depois da data).
 function EventosHomeCarrossel({ eventos, setPage }) {
   const hoje = new Date(); hoje.setDate(hoje.getDate() - 1);
-  const limite = hoje.toISOString().slice(0, 10);
+  const limite = isoLocal(hoje);
   const lista = [...(eventos || [])].filter((e) => e && e.titulo && (!e.data || String(e.data) >= limite)).sort((a, b) => String(a.data || "9999").localeCompare(String(b.data || "9999")));
   if (lista.length === 0) return null;
   return (
@@ -9806,7 +9814,7 @@ function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequ
     escalasPorDia: (data && data.escalasPorDia) || {},
     telefonesObreiros: (data && data.telefonesObreiros) || {},
   };
-  const [dataCulto, setDataCulto] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dataCulto, setDataCulto] = useState(() => hojeLocalIso());
   const [novoObreiro, setNovoObreiro] = useState("");
   const [novoPosto, setNovoPosto] = useState("");
   const [novoHorario, setNovoHorario] = useState({ dia: DIAS_SEMANA_PT[0], inicio: "19:00", fim: "21:00" });
@@ -10220,6 +10228,26 @@ function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequ
           </span>
         )}
       </div>
+
+      {escalados.length === 0 && (() => {
+        const datas = Object.keys(safeData.escalasPorDia).filter((d) => (safeData.escalasPorDia[d].escalados || []).length > 0).sort();
+        const proximas = datas.filter((d) => d >= dataCulto).slice(0, 4);
+        const lista = proximas.length ? proximas : datas.slice(-4);
+        return (
+          <div className="mt-4 rounded-xl border px-3 py-3" style={{ borderColor: C.gold, background: C.cream }}>
+            <p className="text-sm" style={{ color: C.ink }}>Nenhum obreiro escalado para <b>{fmtDate(dataCulto)}</b>.{lista.length > 0 ? " Veja os cultos que têm escala:" : ""}</p>
+            {lista.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {lista.map((d) => (
+                  <button key={d} type="button" onClick={() => setDataCulto(d)} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ background: C.violet, color: "#fff" }}>
+                    {diaSemanaFromData(d)}, {fmtDate(d)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Roleta do culto: cada função é uma imagem; o nome de quem foi escalado pisca; toque, confirme com o código e a foto aparece. */}
       {escalados.length > 0 && (
@@ -12390,7 +12418,7 @@ function AmAcervo({ t, dados, salvar, lider, repertorio, escuro, userKey, podeFa
     const novo = { ...dados, acervo: existe ? doAcervo.map((m) => (m.id === form.id ? limpo : m)) : [...doAcervo, { ...limpo, id: uid(), criadoEm: agora }] };
     let final = amAud(novo, `${existe ? "Música alterada" : "Música cadastrada"}: ${limpo.titulo}`);
     if (existe) {
-      const avisar = (dados.eventos || []).filter((e) => (e.musicas || []).includes(form.id) && e.data >= new Date().toISOString().slice(0, 10)).flatMap((e) => (e.escalados || []).map((x) => x.musicoId));
+      const avisar = (dados.eventos || []).filter((e) => (e.musicas || []).includes(form.id) && e.data >= hojeLocalIso()).flatMap((e) => (e.escalados || []).map((x) => x.musicoId));
       final = amNotifVarios(final, [...new Set(avisar)], "musica", `A música "${limpo.titulo}" foi atualizada.`);
     }
     salvar(final);
@@ -12976,7 +13004,7 @@ function AmPatrimonio({ t, dados, salvar }) {
                 <div className="grid grid-cols-[130px_1fr_auto] gap-2 mt-2">
                   <AmInput t={t} type="date" aria-label="Data da manutenção" value={mn.data} onChange={(e) => setManut({ ...manut, [i.id]: { ...mn, data: e.target.value } })} />
                   <AmInput t={t} placeholder="O que foi feito" value={mn.texto} onChange={(e) => setManut({ ...manut, [i.id]: { ...mn, texto: e.target.value } })} />
-                  <AmBotao t={t} tom="suave" onClick={() => { if (!mn.texto.trim()) return; upd(i, { manutencoes: [...(i.manutencoes || []), { id: uid(), data: mn.data || new Date().toISOString().slice(0, 10), texto: mn.texto.trim() }] }, `Manutenção registrada em ${i.nome}`); setManut({ ...manut, [i.id]: { data: "", texto: "" } }); }}><Plus size={16} /></AmBotao>
+                  <AmBotao t={t} tom="suave" onClick={() => { if (!mn.texto.trim()) return; upd(i, { manutencoes: [...(i.manutencoes || []), { id: uid(), data: mn.data || hojeLocalIso(), texto: mn.texto.trim() }] }, `Manutenção registrada em ${i.nome}`); setManut({ ...manut, [i.id]: { data: "", texto: "" } }); }}><Plus size={16} /></AmBotao>
                 </div>
               </>
             )}
@@ -13352,7 +13380,7 @@ function AmPlayer({ t, itens, indice, setIndice }) {
 }
 
 /* ---------- Dados derivados ---------- */
-const amHojeIso = () => new Date().toISOString().slice(0, 10);
+const amHojeIso = () => hojeLocalIso();
 const amPlaylistsVisiveis = (dados, lider) => (dados.playlists || []).filter((p) => lider || p.publicada).sort((a, b) => (b.data || "").localeCompare(a.data || ""));
 function amPlaylistDestaque(dados, lista) {
   if (!lista.length) return null;
