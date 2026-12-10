@@ -981,7 +981,7 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
     r.t = agora;
     if (r.n >= 5) { r.n = 0; if (onRevelar) onRevelar(); }
   };
-  const mostrarAcesso = adminMode || operadorLogado || acessoVisivel;
+  const mostrarAcesso = true; // o botão ADMIN fica visível (a pedido do Pastor Marcos); a senha continua só na Vercel
   const go = (k) => {
     setMaisAberto(false);
     if (k === "biblia") {
@@ -1077,7 +1077,7 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
             style={{ background: adminMode || operadorLogado ? "#2E7D4F" : C.liveRed, color: "#fff" }}
           >
             {adminMode || operadorLogado ? <ShieldCheck size={13} color="#fff" /> : <Lock size={13} color="#fff" />}
-            {adminMode ? "SAIR DO ADMIN" : operadorLogado ? "SAIR" : "ACESSO"}
+            {adminMode ? "SAIR DO ADMIN" : operadorLogado ? "SAIR" : "ADMIN"}
           </button>
           )}
         </div>
@@ -1110,7 +1110,7 @@ function NavBar({ page, setPage, adminMode, onAdminClick, churchName, menuExtra 
           ))}
           {mostrarAcesso && (
           <button onClick={onAdminClick} className="text-left px-2 py-2 text-sm rounded-md flex items-center gap-2 mt-3" style={{ color: C.goldBright }}>
-            {adminMode || operadorLogado ? <ShieldCheck size={15} /> : <Lock size={15} />} {adminMode ? "Sair do modo admin" : operadorLogado ? "Sair do acesso restrito" : "Acesso restrito"}
+            {adminMode || operadorLogado ? <ShieldCheck size={15} /> : <Lock size={15} />} {adminMode ? "Sair do modo admin" : operadorLogado ? "Sair do acesso restrito" : "Entrar como administrador"}
           </button>
           )}
         </div>
@@ -2789,7 +2789,7 @@ function PedidoOracaoTopo({ onClick }) {
 /* ---------------------------------------------------------------- */
 /* Manchete da Home — chamada de jornal clicável, configurável pelo admin */
 /* ---------------------------------------------------------------- */
-function MancheteBar({ manchete, save, adminMode, avivarNews, oracaoLocalDia, setPage, onOpenNews, escala, visitantesDoDia, saveVisitantesDoDia, podeVisitantesDia, podeRelatorioCelulas, onRelatorioCelulas, doacoes, bgPix, onPedidoOracao, musicApp, onOpenMusic }) {
+function MancheteBar({ manchete, save, adminMode, avivarNews, oracaoLocalDia, setPage, onOpenNews, escala, visitantesDoDia, saveVisitantesDoDia, podeVisitantesDia, podeRelatorioCelulas, onRelatorioCelulas, doacoes, bgPix, onPedidoOracao, musicApp, onOpenMusic, saveEscala, colaboradores, loja, biblioteca }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(manchete || DEFAULT_MANCHETE);
   useEffect(() => setDraft(manchete || DEFAULT_MANCHETE), [manchete]);
@@ -2871,77 +2871,88 @@ function MancheteBar({ manchete, save, adminMode, avivarNews, oracaoLocalDia, se
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
-      <PalavraDoDia podeEnviar={adminMode} />
       {(() => {
         const cardPedido = <PedidoOracaoTopo onClick={onPedidoOracao} />;
         const cardPix = <HeroDoacoesCard compacto data={doacoes || DEFAULT_DOACOES} bgImage={bgPix} onClick={() => {}} />;
-        // Abertura em 3 colunas (tela grande): Avivar Music (esquerda, como um app à parte) | escala ou destaque (centro) | Pedido de Oração + Dízimo e Oferta (direita).
-        // No celular a escala continua em primeiro e o Avivar Music vem por último.
         const cardMusic = <AvivarMusicHomeCard onOpen={onOpenMusic} />;
-        const COLS3 = "lg:grid-cols-[1fr_1.55fr_1fr]";
-        // Destaque no ar (visitantes finalizados pelo operador, evento ou mensagem do admin):
-        // ocupa o LUGAR DA ESCALA, que fica oculta até alguém desligar o destaque
-        // (ou até acabar o tempo de exposição). Pedido de Oração e Pix continuam visíveis.
-        if (bannerNoAr(banner)) {
-          return (
-            <div className={`grid grid-cols-2 gap-3 ${COLS3} lg:grid-rows-[auto_1fr]`}>
-              <div className="col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-                <BannerCeleste banner={banner} vd={vd} adminMode={adminMode} podeGerir={adminMode || podeVisitantesDia} onDesligar={() => saveVisitantesDoDia({ ...vd, banner: { ...banner, ativo: false } })} />
-              </div>
-              <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">{cardPedido}</div>
-              <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2">{cardPix}</div>
-              <div className="col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-2">{cardMusic}</div>
-            </div>
-          );
-        }
-        // Escala de Serviço (cabeçalho violeta + tabela de postos) — duas colunas: à esquerda a escala,
-        // à direita Pedido de Oração (alinhado ao cabeçalho) e, abaixo, Dízimo e Oferta com Pix e QR Code.
-        if (mostrarEscalaNaHome) {
-          return (
-            <div className={`grid grid-cols-2 gap-3 ${COLS3} lg:grid-rows-[auto_1fr]`}>
-              {/* Tabela da escala: o título (com dia, data e hora) fica DENTRO do filete dourado, como cabeçalho da própria tabela. */}
-              <div className="order-1 lg:order-none col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:row-span-2 rounded-xl border-2 overflow-hidden flex flex-col" style={{ borderColor: C.gold, background: C.cream }}>
-                <div className="px-3 py-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5" style={{ background: C.violet, color: "#fff" }}>
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider">Escalas de Serviço</span>
-                  <span className="font-display font-bold text-[13px] sm:text-sm leading-tight">{diaSemanaDestaque} · {fmtDate(dataEscalaDestaque)} · {horarioDestaque ? horarioDestaque.inicio : "—"}</span>
-                </div>
-                <div className="p-2 flex-1">
-                  <EscalaUmaColuna linhas={linhasEscalaDestaque} />
-                </div>
-              </div>
-              <div className="col-span-2 lg:col-span-1 order-2 lg:order-none lg:col-start-3 lg:row-start-1">{cardPedido}</div>
-              <div className="col-span-2 lg:col-span-1 order-3 lg:order-none lg:col-start-3 lg:row-start-2">{cardPix}</div>
-              <div className="order-4 lg:order-none col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-2">{cardMusic}</div>
-            </div>
-          );
-        }
-        // Sem escala em destaque: a manchete ocupa a esquerda; os dois cards à direita.
-        const esquerda = (m.ativo || adminMode) ? (
+        const abrirBiblioteca = () => setPage && setPage("biblioteca");
+
+        // Manchete (só quando não há escala em destaque): faixa fina entre as duas linhas.
+        const faixaManchete = (!mostrarEscalaNaHome && (m.ativo || adminMode)) ? (
           <button
             onClick={aoClicar}
-            className={`w-full h-full text-left rounded-lg border-2 px-4 py-3 sm:px-5 sm:py-4 transition hover:brightness-105 focus:outline-none focus:ring-2 ${temAcao ? "cursor-pointer" : "cursor-default"}`}
+            className={`w-full text-left rounded-lg border-2 px-4 py-2.5 transition hover:brightness-105 focus:outline-none focus:ring-2 ${temAcao ? "cursor-pointer" : "cursor-default"}`}
             style={{ background: C.parchment, borderColor: C.gold, opacity: m.ativo ? 1 : 0.5 }}
           >
             {!m.ativo && adminMode && <span className="text-[10px] font-mono uppercase tracking-wider" style={{ color: C.emberDeep }}>(inativa — só visível pra você, admin)</span>}
-            <p className="font-display font-bold text-base sm:text-lg mt-0.5" style={{ color: C.ink }}>{textoExibido}</p>
+            <p className="font-display font-bold text-base sm:text-lg" style={{ color: C.ink }}>{textoExibido}</p>
           </button>
         ) : null;
-        if (!esquerda) {
-          return (
-            <div className={`grid grid-cols-2 gap-3 ${COLS3}`}>
-              <div className="col-span-2 lg:col-span-1 order-3 lg:order-none">{cardMusic}</div>
-              <div className="col-span-2 lg:col-span-1 order-1 lg:order-none">{cardPedido}</div>
-              <div className="col-span-2 lg:col-span-1 order-2 lg:order-none">{cardPix}</div>
+
+        // Roleta do culto (centro). Usa a próxima data com escala; sem escala nenhuma, o dia de hoje.
+        const dataRoleta = dataEscalaDestaque || hojeStr;
+        const diaRoleta = safeEscala.escalasPorDia[dataRoleta] || { escalados: [] };
+        const fechadoRoleta = !!diaRoleta.conferidoEm;
+        const diaSemRoleta = diaSemanaFromData(dataRoleta);
+        const horarioRoleta = horarioDoDia(diaSemRoleta, safeEscala.horarios);
+        const marcarRoleta = async (id, status) => {
+          if (!saveEscala) throw new Error("sem-salvar");
+          const dia = safeEscala.escalasPorDia[dataRoleta] || { escalados: [] };
+          const x = (dia.escalados || []).find((e) => e.id === id);
+          saveEscala({
+            ...safeEscala,
+            escalasPorDia: {
+              ...safeEscala.escalasPorDia,
+              [dataRoleta]: {
+                ...dia,
+                escalados: (dia.escalados || []).map((e) => (e.id === id ? { ...e, status, horarioConfirmacao: nowISO(), ...(status === "disponivel" ? { substituto: "" } : {}) } : e)),
+                log: x ? addLogDia(dia, `${x.obreiroNome} (${x.posto}) respondeu "${status === "disponivel" ? "Disponível" : "Não vou poder"}" pela roleta da Home, com o código pessoal`) : dia.log,
+              },
+            },
+          });
+        };
+        const centro = bannerNoAr(banner) ? (
+          <BannerCeleste banner={banner} vd={vd} adminMode={adminMode} podeGerir={adminMode || podeVisitantesDia} onDesligar={() => saveVisitantesDoDia({ ...vd, banner: { ...banner, ativo: false } })} />
+        ) : (
+          <div className="rounded-2xl p-2.5 sm:p-3 h-full" style={{ background: "linear-gradient(160deg,#f6efe0,#efe3f7)", border: `2px solid ${C.gold}` }} data-roleta-home>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-1 mb-1">
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider" style={{ color: C.violet }}>Escala de Obreiros</span>
+              <span className="font-display font-bold text-[13px] sm:text-sm leading-tight" style={{ color: C.ink }}>{diaSemRoleta} · {fmtDate(dataRoleta)}{horarioRoleta ? ` · ${horarioRoleta.inicio}` : ""}</span>
             </div>
-          );
-        }
-        return (
-          <div className={`grid grid-cols-2 gap-3 ${COLS3}`}>
-            <div className="col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:row-span-2">{esquerda}</div>
-            <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">{cardPedido}</div>
-            <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2">{cardPix}</div>
-            <div className="col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-2">{cardMusic}</div>
+            <RoletaConfirmador
+              escala={safeEscala}
+              dataStr={dataRoleta}
+              colaboradores={colaboradores}
+              fechado={fechadoRoleta}
+              onMarcar={marcarRoleta}
+              onEscalar={adminMode ? (posto) => { setPage && setPage("escala"); setTimeout(() => { try { window.dispatchEvent(new CustomEvent("avivar:escalar-posto", { detail: { posto, data: dataRoleta } })); } catch (e) { /* sem evento */ } }, 80); } : undefined}
+            />
+            <div className="text-center mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+              {adminMode && <button type="button" data-escalar-home onClick={() => { setPage && setPage("escala"); setTimeout(() => { try { window.dispatchEvent(new CustomEvent("avivar:escalar-posto", { detail: { data: dataRoleta, posto: (safeEscala.postos || [])[0] } })); } catch (e) { /* sem evento */ } }, 80); }} className="text-[11px] font-bold px-3 py-1 rounded-full" style={{ background: C.violet, color: "#fff" }}>+ Escalar obreiros</button>}
+              <button type="button" onClick={() => setPage && setPage("escala")} className="text-[11px] font-semibold underline" style={{ color: C.violet }}>Abrir a Escala completa →</button>
+            </div>
           </div>
+        );
+
+        return (
+          <>
+            {/* Linha 1 — três colunas: Palavra do dia | VoxRacy | Pedido de Oração (+ Dízimo e Oferta) */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch" data-home-tres-colunas>
+              <div className="min-w-0"><PalavraDoDia podeEnviar={adminMode} coluna /></div>
+              <div className="min-w-0 min-h-[150px] lg:min-h-0">{cardMusic}</div>
+              <div className="min-w-0 flex flex-col gap-3">
+                <div>{cardPedido}</div>
+                <div className="flex-1">{cardPix}</div>
+              </div>
+            </div>
+            {faixaManchete && <div className="mt-3">{faixaManchete}</div>}
+            {/* Linha 2 — roleta da escala ao centro; livros dos Códigos Avivar passando nas laterais (telas grandes) */}
+            <div className="mt-3 grid grid-cols-1 lg:grid-cols-[150px_minmax(0,1fr)_150px] gap-3 items-stretch" data-home-roleta-linha>
+              <LivrosLateral loja={loja} biblioteca={biblioteca} onAbrir={abrirBiblioteca} sentido="sobe" />
+              <div className="min-w-0">{centro}</div>
+              <LivrosLateral loja={loja} biblioteca={biblioteca} onAbrir={abrirBiblioteca} sentido="desce" />
+            </div>
+          </>
         );
       })()}
       {adminMode && (
@@ -3041,12 +3052,12 @@ function HeroLiveVideoCard({ aoVivo, passadas, onAmpliar }) {
   );
 }
 
-function Home({ site, setPage, visitantes, saveSite, adminMode, aoVivo, transmissoesPassadas, oracaoEncontros, avivarNews, doacoes, saveDoacoes, manchete, saveManchete, onOpenNews, oracaoLocalDia, escala, onOpenCursos, celulas, onOpenCelula, onOpenHistoria, visitantesDoDia, saveVisitantesDoDia, podeVisitantesDia, podeRelatorioCelulas, onRelatorioCelulas, musicApp, eventos, colaboradores, loja, biblioteca }) {
+function Home({ site, setPage, visitantes, saveSite, adminMode, aoVivo, transmissoesPassadas, oracaoEncontros, avivarNews, doacoes, saveDoacoes, manchete, saveManchete, onOpenNews, oracaoLocalDia, escala, onOpenCursos, celulas, onOpenCelula, onOpenHistoria, visitantesDoDia, saveVisitantesDoDia, podeVisitantesDia, podeRelatorioCelulas, onRelatorioCelulas, musicApp, eventos, colaboradores, loja, biblioteca, saveEscala }) {
   const recentVisitors = [...visitantes].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 8);
   const homeCards = (site.homeCards || DEFAULT_HOMECARDS).filter((c) => c.key !== "loja"); // a Loja Avivar foi retirada
   return (
     <div>
-      <MancheteBar manchete={manchete} save={saveManchete} adminMode={adminMode} avivarNews={avivarNews} oracaoLocalDia={oracaoLocalDia} setPage={setPage} onOpenNews={onOpenNews} escala={escala} visitantesDoDia={visitantesDoDia} saveVisitantesDoDia={saveVisitantesDoDia} podeVisitantesDia={podeVisitantesDia} doacoes={doacoes} bgPix={site.heroRightBg} onPedidoOracao={() => setPage("pedidooracao")} musicApp={musicApp} onOpenMusic={() => setPage("avivarmusic")} />
+      <MancheteBar manchete={manchete} save={saveManchete} adminMode={adminMode} avivarNews={avivarNews} oracaoLocalDia={oracaoLocalDia} setPage={setPage} onOpenNews={onOpenNews} escala={escala} visitantesDoDia={visitantesDoDia} saveVisitantesDoDia={saveVisitantesDoDia} podeVisitantesDia={podeVisitantesDia} doacoes={doacoes} bgPix={site.heroRightBg} onPedidoOracao={() => setPage("pedidooracao")} musicApp={musicApp} onOpenMusic={() => setPage("avivarmusic")} saveEscala={saveEscala} colaboradores={colaboradores} loja={loja} biblioteca={biblioteca} />
       <EventosHomeCarrossel eventos={eventos} setPage={setPage} />
       <ConfirmadosPulsando escala={escala} colaboradores={colaboradores} />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 grid lg:grid-cols-[1fr_1.7fr] gap-3 sm:gap-4 items-stretch">
@@ -3132,7 +3143,7 @@ function Home({ site, setPage, visitantes, saveSite, adminMode, aoVivo, transmis
         <VisitantesCard recentVisitors={recentVisitors} />
       </div>
 
-      <LivrosCodigosCarrossel loja={loja} biblioteca={biblioteca} onAbrir={() => setPage("biblioteca")} />
+      <LivrosCodigosCarrossel loja={loja} biblioteca={biblioteca} onAbrir={() => setPage("biblioteca")} soMobile />
 
       {adminMode && (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
@@ -8549,23 +8560,23 @@ const versiculoOracaoDoDia = (d = new Date()) => VERSICULOS_ORACAO[diaDoAno(d) %
 const CORES_PALAVRA_DIA = ["#9A6B00", "#C2185B", "#1F5FA8", "#1E7A4C", "#C2410C", "#0E7C86"];
 const mensagemPalavraDoDia = (v) =>
   `📖 *Palavra do dia* — ${new Date().toLocaleDateString("pt-BR")}\n\n“${v.texto}”\n— *${v.ref}*\n\nLeia na Bíblia Avivar: ${BIBLIA_URL}\n\n_Ministério Avivar do Espírito_`;
-function PalavraDoDia({ podeEnviar = false }) {
+function PalavraDoDia({ podeEnviar = false, coluna = false }) {
   const v = versiculoDoDia();
   const cor = CORES_PALAVRA_DIA[diaDoAno() % CORES_PALAVRA_DIA.length];
   return (
-    <div className="rounded-xl border-2 overflow-hidden mb-3" style={{ background: cor, borderColor: "#ffffff88", color: "#fff" }}>
+    <div className={`rounded-xl border-2 overflow-hidden ${coluna ? "h-full flex flex-col" : "mb-3"}`} style={{ background: cor, borderColor: "#ffffff88", color: "#fff" }} data-palavra-dia>
       <a
         href={BIBLIA_URL}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Palavra do dia: ${v.ref}. Abrir a Bíblia Avivar`}
-        className="block px-3 sm:px-4 py-2.5 focus:outline-none focus:ring-2"
+        className={`block px-3 sm:px-4 py-2.5 focus:outline-none focus:ring-2 ${coluna ? "flex-1 flex flex-col justify-center" : ""}`}
       >
         <span className="flex items-center justify-between gap-2">
           <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider font-bold flex items-center gap-1.5"><BookOpen size={13} /> Palavra do dia</span>
           <span className="text-[11px] sm:text-xs font-bold px-3 py-1 rounded-md border" style={{ background: C.violet, color: "#fff", borderColor: "#ffffffaa" }}>Bíblia Avivar</span>
         </span>
-        <p className="font-display italic text-[13px] sm:text-[15px] leading-snug mt-1.5">“{v.texto}” <b className="not-italic text-[11px] sm:text-xs whitespace-nowrap">— {v.ref}</b></p>
+        <p className={`font-display italic leading-snug mt-1.5 ${coluna ? "text-[14px] sm:text-base" : "text-[13px] sm:text-[15px]"}`}>“{v.texto}” <b className="not-italic text-[11px] sm:text-xs whitespace-nowrap">— {v.ref}</b></p>
       </a>
       {podeEnviar && (
         <div className="px-3 sm:px-4 pb-2 flex justify-end">
@@ -8939,7 +8950,7 @@ function FuncaoImagem({ posto }) {
   );
 }
 
-function RoletaEscala({ itens, colaboradores, onNome, bloqueadoGeral }) {
+function RoletaEscala({ itens, colaboradores, onNome, bloqueadoGeral, onEscalar }) {
   const n = itens.length;
   const [larg, setLarg] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1024));
   useEffect(() => {
@@ -9044,6 +9055,9 @@ function RoletaEscala({ itens, colaboradores, onNome, bloqueadoGeral }) {
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto px-2 py-1.5 space-y-1">
                   {it.escalados.length === 0 && <p className="text-[12px] italic text-center mt-3" style={{ color: C.stone }}>Ninguém escalado nesta função neste dia.</p>}
+                  {it.escalados.length === 0 && onEscalar && (
+                    <button type="button" data-escalar-vazio onClick={(ev) => { ev.stopPropagation(); onEscalar(it.posto); }} onPointerDown={(ev) => ev.stopPropagation()} className="mt-2 mx-auto block text-[11px] font-bold px-3 py-1.5 rounded-full" style={{ background: C.violet, color: "#fff" }}>+ Escalar obreiro</button>
+                  )}
                   {it.escalados.map((e) => {
                     const sub = substitutoDe(e);
                     const aguardando = e.status !== "disponivel" && e.status !== "indisponivel";
@@ -9211,7 +9225,7 @@ function ResultadoEscala({ res, onFechar, onMudei }) {
 }
 
 // Roleta + confirmação com o código pessoal + festa / mensagens. Usada na página do link do WhatsApp e na Escala do site.
-function RoletaConfirmador({ escala, dataStr, onMarcar, colaboradores, fechado }) {
+function RoletaConfirmador({ escala, dataStr, onMarcar, colaboradores, fechado, onEscalar }) {
   const safe = { ...DEFAULT_ESCALA_OBREIROS, ...(escala || {}), escalasPorDia: (escala && escala.escalasPorDia) || {} };
   const dia = safe.escalasPorDia[dataStr] || { escalados: [] };
   const escalados = dia.escalados || [];
@@ -9262,7 +9276,7 @@ function RoletaConfirmador({ escala, dataStr, onMarcar, colaboradores, fechado }
   return (
     <div>
       {msg && <p className="text-sm text-center font-semibold mb-2" style={{ color: C.liveRed }}>{msg}</p>}
-      <RoletaEscala itens={itens} colaboradores={colaboradores} onNome={abrir} bloqueadoGeral={fechado} />
+      <RoletaEscala itens={itens} colaboradores={colaboradores} onNome={abrir} bloqueadoGeral={fechado} onEscalar={onEscalar} />
       {pedido && (
         <div className="fixed inset-0 z-[75] flex items-center justify-center p-4" style={{ background: "#000000aa" }} onClick={() => setPedido(null)}>
           <div className="w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-2xl p-5 text-center" style={{ background: "#fff" }} onClick={(ev) => ev.stopPropagation()}>
@@ -9595,14 +9609,41 @@ function livrosCodigosAvivar(loja, biblioteca) {
   (biblioteca || []).filter((b) => b && b.linkLoja).forEach((b) => add(b.titulo, b.capaUrl));
   return out;
 }
-function LivrosCodigosCarrossel({ loja, biblioteca, onAbrir }) {
+function LivrosLateral({ loja, biblioteca, onAbrir, sentido = "sobe" }) {
+  const base = livrosCodigosAvivar(loja, biblioteca);
+  if (base.length === 0) return <div className="hidden lg:block" />;
+  let lista = base;
+  while (lista.length < 6) lista = [...lista, ...base];
+  const faixa = [...lista, ...lista];
+  return (
+    <button
+      type="button"
+      onClick={onAbrir}
+      aria-label="Abrir a biblioteca dos Códigos Avivar"
+      title="Códigos Avivar — entrar na biblioteca"
+      data-livros-lateral={sentido}
+      className="hidden lg:block relative overflow-hidden rounded-2xl livros-janela focus:outline-none focus:ring-2 min-h-[380px]"
+      style={{ background: "linear-gradient(160deg,#1b1230,#2a1b66)", border: `2px solid ${C.gold}` }}
+    >
+      <div className="livros-v absolute left-0 right-0 top-0 flex flex-col items-center gap-3 py-3" style={{ animationName: sentido === "sobe" ? "livrosSobe" : "livrosDesce", animationDuration: `${Math.max(50, lista.length * 12)}s` }}>
+        {faixa.map((l, k) => (
+          <div key={k} className="shrink-0 rounded-md overflow-hidden" style={{ width: 112, height: 160, boxShadow: "0 6px 14px #0008", border: "1px solid #E9C76566" }}>
+            <FotoKv src={l.capa} alt={l.titulo} className="w-full h-full object-cover" ph={l.titulo} />
+          </div>
+        ))}
+      </div>
+      <span className="absolute left-0 right-0 bottom-0 text-center text-[10px] font-bold uppercase tracking-wide py-1.5" style={{ background: "#1b1230ee", color: C.goldBright }}>Códigos Avivar</span>
+    </button>
+  );
+}
+function LivrosCodigosCarrossel({ loja, biblioteca, onAbrir, soMobile = false }) {
   const base = livrosCodigosAvivar(loja, biblioteca);
   if (base.length === 0) return null;
   let lista = base;
   while (lista.length < 8) lista = [...lista, ...base];
   const faixa = [...lista, ...lista];
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-8" data-livros-codigos>
+    <div className={`max-w-6xl mx-auto px-4 sm:px-6 mt-8 ${soMobile ? "lg:hidden" : ""}`} data-livros-codigos>
       <div className="flex items-end justify-between gap-3 mb-2">
         <div>
           <p className="text-[11px] font-mono uppercase font-bold" style={{ color: C.violet }}><Library size={11} className="inline mr-1" />Biblioteca dos Códigos Avivar</p>
@@ -9834,6 +9875,16 @@ function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequ
   const [obsAbertoId, setObsAbertoId] = useState(null); // id do escalado com o campo de texto de observação aberto
   const [obsTextoDraft, setObsTextoDraft] = useState("");
   const [postoAberto, setPostoAberto] = useState(null); // posto cujo quadro de obreiros está aberto
+  // A roleta da Home pede para escalar numa função vazia: abre aqui a data e o posto certos.
+  useEffect(() => {
+    const ouvir = (ev) => {
+      const d = (ev && ev.detail) || {};
+      if (d.data) setDataCulto(d.data);
+      if (d.posto) setPostoAberto(d.posto);
+    };
+    window.addEventListener("avivar:escalar-posto", ouvir);
+    return () => window.removeEventListener("avivar:escalar-posto", ouvir);
+  }, []);
   const [substituindoId, setSubstituindoId] = useState(null); // escalado que está recebendo um substituto
   const [substDraft, setSubstDraft] = useState("");
 
@@ -9927,6 +9978,20 @@ function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequ
     setNovoObreiro("");
   };
   const delObreiro = (nome) => save({ ...safeData, obreiros: safeData.obreiros.filter((o) => o !== nome) });
+  // Colaboradores cadastrados no site que ainda não estão na lista de obreiros: aparecem no seletor para escalar.
+  const normNome = (t) => semAcento(String(t || "")).toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  const jaEhObreiro = (nome) => { const n = normNome(nome); return !!n && safeData.obreiros.some((o) => { const m = normNome(o); return m === n || m.endsWith(" " + n); }); };
+  const colabNovos = (colaboradores || []).map((c) => String((c && c.nome) || "").trim()).filter((n, i, a) => n && a.indexOf(n) === i && !jaEhObreiro(n));
+  const trazerColaboradores = () => { if (colabNovos.length) save({ ...safeData, obreiros: [...safeData.obreiros, ...colabNovos] }); };
+  const escalarNovo = (nome, posto) => {
+    if (fechado && !adminMode) return;
+    const novo = { id: uid(), obreiroNome: nome, posto, status: "aguardando", horarioConfirmacao: null, motivoMudanca: "" };
+    save({
+      ...safeData,
+      obreiros: safeData.obreiros.includes(nome) ? safeData.obreiros : [...safeData.obreiros, nome],
+      escalasPorDia: { ...safeData.escalasPorDia, [dataCulto]: { ...diaAtual, escalados: [...escalados, novo], log: addLogDia(diaAtual, `${nome} escalado(a) em ${posto}`) } },
+    });
+  };
   const renomearObreiro = (original, novoNome) => {
     if (!novoNome.trim()) return;
     save({ ...safeData, obreiros: safeData.obreiros.map((o) => (o === original ? novoNome.trim() : o)) });
@@ -10311,7 +10376,7 @@ function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequ
                 <div className="mt-3">
                   <p className="text-[10px] font-mono uppercase mb-1" style={{ color: C.stone }}>Todos os obreiros — toque para escalar em {postoAberto} (✔ = já escalado aqui; toque de novo para tirar)</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {safeData.obreiros.length === 0 && <span className="text-xs italic" style={{ color: C.stone }}>Nenhum obreiro cadastrado.</span>}
+                    {safeData.obreiros.length === 0 && colabNovos.length === 0 && <span className="text-xs italic" style={{ color: C.stone }}>Nenhum obreiro cadastrado.</span>}
                     {safeData.obreiros.map((nome) => {
                       const aqui = escalados.find((e) => e.obreiroNome === nome && e.posto === postoAberto);
                       const outros = escalados.filter((e) => e.obreiroNome === nome && e.posto !== postoAberto).map((e) => e.posto);
@@ -10327,6 +10392,16 @@ function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequ
                         </button>
                       );
                     })}
+                    {colabNovos.map((nome) => (
+                      <button key={"c-" + nome} data-colab-novo onClick={() => escalarNovo(nome, postoAberto)} className="text-xs px-2.5 py-1 rounded-full border border-dashed text-left" style={{ borderColor: C.violet, color: C.violet, background: "#fff" }} title="Colaborador do site — toque para escalar (entra na lista de obreiros)">
+                        + {nome}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <input value={novoObreiro} onChange={(e) => setNovoObreiro(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addObreiro(); }} placeholder="Novo obreiro (ex.: Ir. Maria)" className="text-xs rounded-md border px-2 py-1 flex-1 min-w-[150px]" style={{ borderColor: C.line }} />
+                    <button type="button" onClick={addObreiro} className="text-xs font-bold px-3 py-1 rounded-md" style={{ background: C.violet, color: "#fff" }}>Cadastrar</button>
+                    {colabNovos.length > 0 && <button type="button" data-trazer-colab onClick={trazerColaboradores} className="text-xs underline" style={{ color: C.violet }}>Trazer os {colabNovos.length} colaboradores do site para a lista</button>}
                   </div>
                 </div>
               )}
@@ -22393,10 +22468,14 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
         @keyframes resultadoSobe { 0% { opacity: 0; transform: translateY(40px) scale(.96); } 100% { opacity: 1; transform: none; } }
         .resultado-sobe { animation: resultadoSobe .6s cubic-bezier(.2,.8,.2,1) both; }
         @keyframes livrosRolando { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        @keyframes livrosSobe { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+        @keyframes livrosDesce { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+        .livros-v { animation-timing-function: linear; animation-iteration-count: infinite; }
+        .livros-janela:hover .livros-v { animation-play-state: paused; }
         .livros-marquee { animation: livrosRolando 80s linear infinite; padding-left: 16px; }
         .livros-janela:hover .livros-marquee { animation-play-state: paused; }
         .batismo-foto img { transition: transform .6s ease; } .batismo-foto:hover img { transform: scale(1.06); }
-        @media (prefers-reduced-motion: reduce) { .nome-pisca { animation: none; background: #FFE08A; } .foto-pulsa, .afasta-figura, .livros-marquee, .resultado-sobe { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .nome-pisca { animation: none; background: #FFE08A; } .foto-pulsa, .afasta-figura, .livros-marquee, .livros-v, .resultado-sobe { animation: none; } }
         /* ---- Certificados com vida ---- */
         @keyframes certFlutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
         @keyframes certBrilho { 0% { transform: translateX(-160%) skewX(-18deg); } 55%, 100% { transform: translateX(380%) skewX(-18deg); } }
@@ -22473,7 +22552,7 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
       {SIDE_CAROUSEL_ATIVO && <SideCarousel photos={sideCarouselPhotos} setPage={scrollToSection} />}
 
       <main className={"pagina-palco " + (SIDE_CAROUSEL_ATIVO ? "lg:ml-[200px]" : "")}>
-        <section id="home" className={paginaVisivel("home") ? (jaNavegou ? "pagina-flip" : "") : "pg-off"}><Home site={site} setPage={scrollToSection} visitantes={visitantes} saveSite={persist.site} adminMode={adminMode} aoVivo={aoVivo} transmissoesPassadas={transmissoesPassadas} oracaoEncontros={oracaoEncontros} avivarNews={avivarNews} doacoes={doacoes} saveDoacoes={persist.doacoes} manchete={manchete} saveManchete={persist.manchete} onOpenNews={abrirReportagem} oracaoLocalDia={oracaoLocalDia} escala={escala} onOpenCursos={() => setPaginaCursosOpen(true)} celulas={celulas} onOpenCelula={setPaginaCelulaKey} onOpenHistoria={() => setPaginaHistoriaOpen(true)} visitantesDoDia={visitantesDoDia} saveVisitantesDoDia={persist.visitantesDoDia} podeVisitantesDia={podeSetor("visitantes")} podeRelatorioCelulas={adminMode || (!!celulaAuth && celulaAuth.papel === "coordenador")} onRelatorioCelulas={() => setRelatorioCelulasOpen(true)} musicApp={musicApp} eventos={eventos} colaboradores={colaboradores} loja={loja} biblioteca={biblioteca} /><PrestacaoPublica area="home" items={caixa} extra={caixaExtra} /></section>
+        <section id="home" className={paginaVisivel("home") ? (jaNavegou ? "pagina-flip" : "") : "pg-off"}><Home site={site} setPage={scrollToSection} visitantes={visitantes} saveSite={persist.site} adminMode={adminMode} aoVivo={aoVivo} transmissoesPassadas={transmissoesPassadas} oracaoEncontros={oracaoEncontros} avivarNews={avivarNews} doacoes={doacoes} saveDoacoes={persist.doacoes} manchete={manchete} saveManchete={persist.manchete} onOpenNews={abrirReportagem} oracaoLocalDia={oracaoLocalDia} escala={escala} onOpenCursos={() => setPaginaCursosOpen(true)} celulas={celulas} onOpenCelula={setPaginaCelulaKey} onOpenHistoria={() => setPaginaHistoriaOpen(true)} visitantesDoDia={visitantesDoDia} saveVisitantesDoDia={persist.visitantesDoDia} podeVisitantesDia={podeSetor("visitantes")} podeRelatorioCelulas={adminMode || (!!celulaAuth && celulaAuth.papel === "coordenador")} onRelatorioCelulas={() => setRelatorioCelulasOpen(true)} musicApp={musicApp} eventos={eventos} colaboradores={colaboradores} loja={loja} biblioteca={biblioteca} saveEscala={persist.escala} /><PrestacaoPublica area="home" items={caixa} extra={caixaExtra} /></section>
         <section id="certificados" className={pgCls("certificados")}><VoltarBar onVoltar={voltar} /><Certificados items={certificadosV2} save={persist.certificadosV2} adminMode={adminMode} podeGerir={podeSetor("certificados")} antigos={adminMode ? certificados : []} limparAntigos={() => persist.certificados([])} /></section>
         <section id="codigos" className={pgCls("codigos")}><VoltarBar onVoltar={voltar} /><CodigosAvivar data={codigos} save={persist.codigos} adminMode={adminMode} avivarNews={avivarNews} setPage={scrollToSection} onOpenNews={abrirReportagem} /></section>
         <section id="eventos" className={pgCls("eventos")}><VoltarBar onVoltar={voltar} /><EventosGaleria eventos={eventos} saveEventos={persist.eventos} galeria={galeria} saveGaleria={persist.galeria} adminMode={adminMode} setManchete={persist.manchete} /></section>

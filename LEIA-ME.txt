@@ -1,75 +1,21 @@
-LEIA-ME — SITE DA IGREJA v107 (com as imagens da roleta)
-Ministério Avivar do Espírito
-=============================================================
-
-O QUE MUDOU
-1. Acesso administrativo OCULTO. O botão "Restrito" não aparece mais para visitantes.
-   Para o administrador ou pessoa autorizada entrar: toque 5 vezes rápido na logo (canto superior esquerdo),
-   ou abra o site com "#acesso" no final do endereço (ex.: avivardoespirito.vercel.app/#acesso).
-   Depois de entrar, o botão passa a aparecer só naquele aparelho, até sair.
-2. Páginas em "flip": ao tocar em qualquer item do menu, a página abre virando e com uma explosão de luz.
-   Cada item é uma página própria (acabou a rolagem única).
-3. BATISMO: nova página no menu com as 16 fotos (carrossel lento, galeria e ampliar ao tocar) e versículos.
-4. CERTIFICADOS (privados): ficam no menu "Mais". Nada aparece aberto: a pessoa digita o CÓDIGO do seu certificado
-   e só vê o dela, com efeitos de brilho e movimento (cada certificado tem "vida"). Quem cadastra e gerencia: administrador
-   ou operador com o setor "certificados".
-5. LOJA AVIVAR removida. No lugar, na Home, um carrossel com as capas dos livros dos Códigos Avivar;
-   ao tocar, abre a Biblioteca (com os Códigos Avivar em primeiro lugar).
-6. EVENTOS e GALERIA em carrossel lento. Os eventos cadastrados também giram em carrossel no início da Home.
-7. ESCALA DE OBREIROS em ROLETA: cada função é uma imagem; deslize (ou use as setas). O nome do escalado PISCA;
-   ele toca, digita o código de 4 dígitos e escolhe Disponível / Não vou poder.
-   - Disponível: balões, confete, "Obrigado!", "Amém!", versículos de gratidão e serviço. A foto dele aparece pulsando
-     no lugar da imagem da função e também na faixa "Confirmados" da Home.
-   - Não vou poder: "Jesus ama você!", "Doe seu tempo para a obra de Jesus!", cena de Jesus caminhando de costas,
-     mensagem de autoridade no culto, livro das anotações e que Jesus só recebe o serviço voluntário, de coração.
-     Há o botão "Mudei de ideia".
-   - O envio ao grupo do WhatsApp e a escolha do obreiro continuam como hoje.
-8. RELATÓRIO MENSAL DE SERVIÇOS (na Escala, só para quem gerencia): data, função, horário, aceitou, negou, sem resposta,
-   substituiu. Já vem com os serviços já registrados. Envio por WhatsApp para cada obreiro (precisa do telefone cadastrado),
-   PDF do mês e lembrete nos 10 primeiros dias de cada mês.
-9. "Louvor Avivar" virou VOXRACY (menu, cartão da Home, instalação do app). A logo antiga do Louvor Avivar do Espírito sai do menu
-   e da galeria.
-10. Cartões menores: Pedido de Oração e Dízimo/Oferta. A chave Pix fica sempre em UMA linha.
-
-NESTA VERSÃO (2ª correção):
-- A ROLETA agora aparece SEMPRE na página Escala de Obreiros (mesmo sem ninguém escalado no dia); com escala, os nomes piscam.
-- As imagens agora casam com os nomes dos SEUS postos (Palavra Inicial e Semeadura, Pregador, Ministério de Louvor, Slide, Oferta...).
-  Para "Limpeza e Organização" ainda não há imagem (aparece um ícone de vassoura); salve a imagem como public/escala/funcao-limpeza-e-organizacao.jpg.
-- COMO ENTRAR COMO ADMIN: o botão é oculto de propósito. Toque 5 vezes rápido na LOGO (canto superior esquerdo) OU no texto
-  "Doutrina embasada nos princípios da fé cristã" no rodapé da página; ou abra o site com #acesso no final do endereço.
-CORREÇÃO ANTERIOR: a escala do dia sumia à noite (depois das 21h em Fortaleza o site usava a data de UTC, que já era o dia seguinte). Agora usa a data do aparelho. A roleta também mostra os obreiros mesmo se o posto não estiver na lista de postos, e, quando o dia escolhido não tem escala, aparecem botões com os próximos cultos escalados.
-
+SITE DA IGREJA - v107 (nova Home em 3 colunas, roleta e botao ADMIN)
+=====================================================================
 COMO COLOCAR NO AR
-1. GitHub → repositório avivardoespirito (NÃO o biblia-avivar).
-2. Add file → Upload files → arraste as pastas "api", "src" e "public" e o arquivo "index.html" deste zip
-   (pode arrastar o conteúdo todo; os arquivos com o mesmo nome serão substituídos).
-3. Commit changes (main). Espere a Vercel ficar "Ready". Depois Ctrl+F5.
+1. GitHub > repositorio avivardoespirito (NAO o biblia-avivar).
+2. Add file > Upload files: envie as pastas api, src, public e o arquivo index.html deste zip.
+3. Commit to main. Espere a Vercel ficar "Ready". Depois Ctrl+F5 (no celular, feche e abra o site).
 
-FAÇA TAMBÉM (importante)
-A) CERTIFICADOS ANTIGOS — estão PÚBLICOS no GitHub (pasta public). Depois de levá-los ao cofre:
-   1. Entre como administrador → Mais → Certificados → botão "Levar para o cofre privado" (uma vez).
-   2. Confira que os certificados aparecem na gestão.
-   3. No GitHub, apague de public/ estes 7 arquivos:
-      116-certificado-batismo-antonio-renato.jpg, 116-certificado-batismo-brena.jpg, 116-certificado-batismo-francisco-kauan.jpg,
-      116-certificado-batismo-lucia.jpg, 117-diploma-pastoral-gilvan.jpg, 118-certificado-apresentacao-maya.jpg,
-      119-certificado-apresentacao-aaron.jpg
-      (abra cada um → ícone da lixeira → Commit). Mesmo apagados, continuam no histórico do GitHub;
-      para sigilo total, considere tornar o repositório PRIVADO (Settings → Danger Zone → Change visibility).
-   4. Em cada certificado, copie o código e envie à pessoa (há botão de WhatsApp na gestão).
-B) Para autorizar alguém a gerenciar certificados: Operadores → novo código com o setor "certificados".
-   (O setor "todos" NÃO inclui certificados nem disciplina: só entra quem tiver a palavra escrita.)
-C) LOGO DO VOXRACY: o site mostra uma logo provisória (desenhada). Para usar a oficial, envie para a pasta public:
-   voxracy-logo.png (horizontal, fundo transparente, ~600 px de largura) e, opcionalmente, voxracy-icone.png (quadrada, 512 px).
-D) IMAGENS DA ROLETA e das cenas "Jesus caminhando": JÁ ESTÃO NO PACOTE (pasta public/escala): 9 imagens das funções,
-   10 imagens de Jesus de costas e 1 vídeo curto (margem do rio, sem som, 660 KB). As cenas alternam sozinhas a cada 7 segundos.
-   Para trocar ou acrescentar depois, use os mesmos nomes (funcao-NOME.jpg, afastando-1 a 10.jpg, afastando-video-1.mp4).
-E) Gere o relatório mensal: Escala de Obreiros → "Lembrete: gere e envie o relatório mensal".
-F) A página "Membros" e o "Caixa" ficam ocultos para quem não tem autorização (aparecem só para o admin ou operador do setor).
+O QUE MUDOU NESTA VERSAO
+- Home, linha 1 (3 colunas): Palavra do dia | VoxRacy | Pedido de Oracao (com Dizimo e Oferta embaixo).
+- Home, linha 2: ao centro a ROLETA DA ESCALA; nas laterais os livros dos Codigos Avivar rolando
+  (esquerda sobe, direita desce). Tocar nos livros abre a Biblioteca. No celular, os livros passam na horizontal logo abaixo.
+- A roleta da Home mostra a proxima data com escala (ou hoje). O obreiro toca no nome, digita o codigo e confirma ali mesmo.
+- Botao ADMIN voltou a ficar visivel no topo do menu. Entre com a senha do administrador (fica so na Vercel).
+- Obreiros para escalar: depois de entrar como admin, na Home toque em "+ Escalar obreiros" (ou abra Escala de Obreiros),
+  toque no posto e escolha o nome. Os colaboradores cadastrados no site aparecem com "+" (tracejado): ao tocar, entram na lista
+  de obreiros e ja ficam escalados. Tambem ha o campo "Novo obreiro" e o botao "Trazer os N colaboradores do site para a lista".
 
-AVISOS
-- Testado em simulação no computador (celular e desktop): navegação, acesso oculto, certificados por código, roleta com código,
-  balões, recusa, relatório, carrosséis. NÃO foi testado no ar nem em celulares reais, e a compilação final do Vite não pôde ser feita aqui.
-- Os textos dos versículos vêm da Bíblia NVI carregada pelo próprio site; sem internet aparece um resumo com a referência.
-- Os dados da Loja continuam guardados; só a página foi retirada.
-- Os dois cartazes enviados (Célula Alfa — Culto Campal 12/12 19h; Convocação de pastores 15/11) não foram cadastrados como eventos;
-  se quiser, cadastre em Eventos para entrarem no carrossel da Home.
+PENDENCIAS (como antes)
+- Apagar do GitHub os 7 certificados antigos da pasta public, depois de leva-los ao cofre privado.
+- Enviar public/voxracy-logo.png (a logo atual e provisoria).
+- Criar public/escala/funcao-limpeza-e-organizacao.jpg (ainda sem imagem).
