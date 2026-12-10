@@ -31,7 +31,13 @@ O QUE MUDOU
    e da galeria.
 10. Cartões menores: Pedido de Oração e Dízimo/Oferta. A chave Pix fica sempre em UMA linha.
 
-CORREÇÃO DESTA VERSÃO: a escala do dia sumia à noite (depois das 21h em Fortaleza o site usava a data de UTC, que já era o dia seguinte). Agora usa a data do aparelho. A roleta também mostra os obreiros mesmo se o posto não estiver na lista de postos, e, quando o dia escolhido não tem escala, aparecem botões com os próximos cultos escalados.
+NESTA VERSÃO (2ª correção):
+- A ROLETA agora aparece SEMPRE na página Escala de Obreiros (mesmo sem ninguém escalado no dia); com escala, os nomes piscam.
+- As imagens agora casam com os nomes dos SEUS postos (Palavra Inicial e Semeadura, Pregador, Ministério de Louvor, Slide, Oferta...).
+  Para "Limpeza e Organização" ainda não há imagem (aparece um ícone de vassoura); salve a imagem como public/escala/funcao-limpeza-e-organizacao.jpg.
+- COMO ENTRAR COMO ADMIN: o botão é oculto de propósito. Toque 5 vezes rápido na LOGO (canto superior esquerdo) OU no texto
+  "Doutrina embasada nos princípios da fé cristã" no rodapé da página; ou abra o site com #acesso no final do endereço.
+CORREÇÃO ANTERIOR: a escala do dia sumia à noite (depois das 21h em Fortaleza o site usava a data de UTC, que já era o dia seguinte). Agora usa a data do aparelho. A roleta também mostra os obreiros mesmo se o posto não estiver na lista de postos, e, quando o dia escolhido não tem escala, aparecem botões com os próximos cultos escalados.
 
 COMO COLOCAR NO AR
 1. GitHub → repositório avivardoespirito (NÃO o biblia-avivar).

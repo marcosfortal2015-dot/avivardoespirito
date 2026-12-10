@@ -2046,7 +2046,8 @@ function BotaoFlutuanteWhatsapp({ numero }) {
   );
 }
 
-function Footer({ churchName }) {
+function Footer({ churchName, onRevelar }) {
+  const toques = useRef({ n: 0, t: 0 });
   return (
     <footer className="border-t mt-16 py-10 px-4 sm:px-6" style={{ borderColor: C.gold + "33", background: C.black }}>
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
@@ -2055,7 +2056,9 @@ function Footer({ churchName }) {
           <QRCodeSVG value="https://avivardoespirito.com.br" size={64} bgColor="#ffffff" fgColor="#0B0B0C" />
           <p className="text-xs font-mono max-w-[120px]" style={{ color: C.black }}>Aponte a câmera e visite o site</p>
         </div>
-        <p className="text-xs font-mono text-center sm:text-right" style={{ color: C.gold + "cc" }}>Doutrina embasada nos princípios da fé cristã · {new Date().getFullYear()}</p>
+        <p
+          onClick={() => { const r = toques.current; const agora = Date.now(); r.n = agora - r.t < 3000 ? r.n + 1 : 1; r.t = agora; if (r.n >= 5) { r.n = 0; if (onRevelar) onRevelar(); } }}
+          className="text-xs font-mono text-center sm:text-right select-none" style={{ color: C.gold + "cc" }}>Doutrina embasada nos princípios da fé cristã · {new Date().getFullYear()}</p>
       </div>
     </footer>
   );
@@ -8835,7 +8838,10 @@ const gerarPin4 = () => String(Math.floor(Math.random() * 10000)).padStart(4, "0
 /* foto dele aparece (pulsando) no lugar da imagem da função.        */
 /* ================================================================ */
 const slugPosto = (p) => semAcento(p).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const EMOJI_POSTO = { "abertura-e-semeadura": "🌱", pregacao: "📖", ofertas: "🎁", kids: "🧒", slides: "🖥️", midia: "🎥", recepcao: "🤝", louvor: "🎵", "anjos-de-luz": "🕊️" };
+// Nomes de postos que a igreja usa → nome do arquivo da imagem da função (public/escala/funcao-<nome>.jpg)
+const ALIAS_IMG_POSTO = { "palavra-inicial-e-semeadura": "abertura-e-semeadura", semeadura: "abertura-e-semeadura", pregador: "pregacao", "ministerio-de-louvor": "louvor", slide: "slides", oferta: "ofertas", "oferta-e-dizimo": "ofertas", "limpeza-e-organizacao": "limpeza-e-organizacao" };
+const slugImagemPosto = (p) => { const k = slugPosto(p); return ALIAS_IMG_POSTO[k] || k; };
+const EMOJI_POSTO = { "limpeza-e-organizacao": "🧹",  "abertura-e-semeadura": "🌱", pregacao: "📖", ofertas: "🎁", kids: "🧒", slides: "🖥️", midia: "🎥", recepcao: "🤝", louvor: "🎵", "anjos-de-luz": "🕊️" };
 const nucleoNome = (n) => semAcento(n).replace(/^(ir|irma|irmao|pr|pra|pastor|pastora|diacono|diaconisa|dc|dca|ap|miss)\.?\s+/, "").replace(/\s+/g, " ").trim();
 function fotoDoObreiro(nome, colaboradores) {
   const alvo = nucleoNome(nome);
@@ -8919,7 +8925,7 @@ function VersiculoCartao({ item, cor = "#E9C765", fundo = "#ffffff12", texto = "
 }
 
 function FuncaoImagem({ posto }) {
-  const slug = slugPosto(posto);
+  const slug = slugImagemPosto(posto);
   const tentativas = [`/escala/funcao-${slug}.jpg`, `/escala/funcao-${slug}.png`, `/escala/funcao-${slug}.webp`];
   const [n, setN] = useState(0);
   const cor = corTarjaPosto(posto);
@@ -9037,6 +9043,7 @@ function RoletaEscala({ itens, colaboradores, onNome, bloqueadoGeral }) {
                   <p className="absolute left-0 right-0 bottom-0 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-center" style={{ background: cor + "ee", color: "#fff" }}>{it.posto}</p>
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto px-2 py-1.5 space-y-1">
+                  {it.escalados.length === 0 && <p className="text-[12px] italic text-center mt-3" style={{ color: C.stone }}>Ninguém escalado nesta função neste dia.</p>}
                   {it.escalados.map((e) => {
                     const sub = substitutoDe(e);
                     const aguardando = e.status !== "disponivel" && e.status !== "indisponivel";
@@ -9212,7 +9219,7 @@ function RoletaConfirmador({ escala, dataStr, onMarcar, colaboradores, fechado }
     ...ORDEM_POSTOS_TABELA.filter((p) => safe.postos.includes(p)),
     ...safe.postos.filter((p) => !ORDEM_POSTOS_TABELA.includes(p)),
     ...escalados.map((e) => e.posto).filter((p) => p && !safe.postos.includes(p)),
-  ].filter((p, i, a) => a.indexOf(p) === i && escalados.some((e) => e.posto === p));
+  ].filter((p, i, a) => a.indexOf(p) === i && (escalados.length === 0 || escalados.some((e) => e.posto === p)));
   const itens = postos.map((posto) => ({ posto, escalados: escalados.filter((e) => e.posto === posto) }));
   const [pedido, setPedido] = useState(null);
   const [pin, setPin] = useState("");
@@ -10250,7 +10257,7 @@ function EscalaObreiros({ data, save, adminMode: adminReal, operatorMode, onRequ
       })()}
 
       {/* Roleta do culto: cada função é uma imagem; o nome de quem foi escalado pisca; toque, confirme com o código e a foto aparece. */}
-      {escalados.length > 0 && (
+      {(
         <div className="mt-4 rounded-2xl p-3 sm:p-4" style={{ background: "linear-gradient(160deg,#f6efe0,#efe3f7)", border: `1px solid ${C.gold}` }} data-roleta-culto>
           <p className="text-[10px] font-mono uppercase mb-1 text-center font-bold" style={{ color: C.violet }}>Roleta do culto · {diaSemana}, {fmtDate(dataCulto)}</p>
           <RoletaConfirmador
@@ -22493,7 +22500,7 @@ Buscar poder espiritual é legítimo — a própria Igreja primitiva orava por s
         <section id="contato" className={pgCls("contato")}><VoltarBar onVoltar={voltar} /><Contato items={mensagens} save={persist.mensagens} adminMode={adminMode} /></section>
       </main>
 
-      <Footer churchName={site.churchName} />
+      <Footer churchName={site.churchName} onRevelar={revelarAcesso} />
       <BotaoFlutuanteWhatsapp numero={site.whatsappMinisterio} />
 
       {relatorioCelulasOpen && <RelatorioCelulas celulas={celulas} coordenador={celulas && celulas.coordenador} onClose={() => setRelatorioCelulasOpen(false)} />}
